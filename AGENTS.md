@@ -169,6 +169,10 @@ change is logged in the repo:
   closing), never leaders; where no one calls the races, leads labeled as leads, never calls (the 2026 county
   elections). The winner's ✓ after the name where the share has its own column, after the share where it's on the same
   line; "(i)" for incumbents; the `--nyf-party-*` colors. Kyle
+- 2026-12-08 · Basemaps come from `nysfocus.com/maps/` (the `nyf-maps` Worker and repo: dated builds of a Protomaps
+  street map, tiles from R2), never a third-party tile, glyph or sprite server (OpenFreeMap, Mapbox, CARTO and the
+  like): readers' browsers fetch nothing from a host we don't run. Credit "© OpenStreetMap contributors" and
+  "Protomaps". Prompted by an embed that loaded OpenFreeMap's tiles; nyf-embeds' check now fails on any such host. Kyle
 
 <!-- nyf-template-sync: everything above this line comes from nyf-interactive-template (npm run template:sync replaces it); everything below is this project's own. -->
 ## This project

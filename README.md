@@ -123,7 +123,7 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
 ## Maps (SVG)
 Lessons from the 2026 election results maps:
 - **Street maps:** a map that needs streets under it (zoomable, in MapLibre GL) uses New York Focus's own basemap,
-  `https://nysfocus.com/maps/basemap/<date>/light.json` (nyf-maps' README lists the builds), never a third-party tile
+  `https://nysfocus.com/maps/basemap/<date>/gray.json`, New York Focus's grey (or `light.json`, with blue water and green parks; nyf-maps' README lists the builds), never a third-party tile
   server (Decisions, 2026-12-08). Pin the date; credit "© OpenStreetMap contributors" and "Protomaps".
 - **Borders drawn once.** Each shape drawing its own border makes shared borders look doubled or thin, and a neighbor
   drawn later covers half of a hover outline. All three fixes are needed:

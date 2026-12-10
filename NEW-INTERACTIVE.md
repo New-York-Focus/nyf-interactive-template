@@ -58,6 +58,9 @@ If I already gave any of these in my message, don't ask again.
   - Fill in "This project" in `AGENTS.md`: what it is, who works on it, how it's built, and how to rebuild it.
   - Run `npm run card:setup` for a plain setup card, so `npm test` passes and the setup can be committed right away.
     Every page needs its own link card before launch: `npm run check:launch` fails on the setup card.
+  - Set the newsletter pop-up's `data-source` to the project's name on every page (`PROJECT NAME` in the template). Every
+    interactive has a pop-up before launch (`README.md` › Pop-ups): the newsletter's, or one made for it in `nyf-popups`.
+    For no pop-up at all, ask me first: the reason goes in `interactive.json`.
 - **Pages:**
   - The site lives in `site/`, one folder per page (`site/<page>/index.html`), with relative links only.
   - Generate the pages from the data with a script rather than by hand, so anyone can rebuild them.
@@ -96,7 +99,7 @@ Kyle has the Cloudflare access, so ask me to send Kyle these:
 2. **A test address:** an entry in `nyf-interactives` so we can check the project's Preview at
    `nysfocus.com/interactives/<slug>-test/` with the real fonts.
 3. **The launch:** after production is deployed, the router's service binding to the Worker, tried at `<slug>-test`, then
-   the entry at `/<slug>/` (`README.md` › Launch).
+   the entry at `/<slug>/`, with the project's Mailchimp tag for its pop-up's sign-ups (`README.md` › Launch).
 
 After the launch, check the live pages and the sitemap at `nysfocus.com/interactives/<slug>/sitemap.xml`.
 

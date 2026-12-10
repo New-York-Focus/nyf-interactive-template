@@ -93,7 +93,12 @@ change is logged in the repo:
   `<script src="https://nysfocus.com/popups/newsletter/v1/newsletter.js" data-source="<Project>" defer></script>`, and
   its sign-ups are answered by the `nyf-interactives` router with one Mailchimp key: the project's router entry names its
   Mailchimp tag (`signup: { tag: "<Project> YYYY" }`). A project holds no copy of a pop-up and no key, token or route for
-  it (replacing each project's own sign-up route and secrets). Kyle
+  it (replacing each project's own sign-up route and secrets). Every interactive has a pop-up before launch (Kyle,
+  2026-12-10, replacing "a project adds it"): the template's pages carry the newsletter's, `npm run check:launch` fails
+  on a page without one or with the placeholder `data-source`, and the router's tests fail a launched entry without a
+  Mailchimp tag. A project may have its own pop-up, made in `nyf-popups` as a new one there; a project that shouldn't
+  have one at all gives the reason in `interactive.json` (`"popup": { "exempt": "…" }`) and in its router entry
+  (`noSignup`). Exempt: the 2026 county elections dashboard, for now. Kyle
 - 2026-10-29 · Plausible tags every interactive pageview `event-category="Interactives"`. Kyle
 - 2026-10-29 · Link-card images carry no text (platforms show the title beside them): the graphic, a small ink logo top
   left and a yellow rule along the bottom; one per page where pages differ. 2026-11-04, an accepted alternative: a project

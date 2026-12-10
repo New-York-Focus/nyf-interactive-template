@@ -174,6 +174,8 @@
   <p>A name with a tooltip<span class="nyf-tip" tabindex="0" role="img" aria-label="Incumbent" data-tip="Incumbent">&nbsp;(i)</span></p>
 </main>
 <script src="https://nysfocus.com/brand/v1/brand.js" defer></script>
+<!-- The newsletter pop-up, from nyf-popups (required before launch: README › Pop-ups). data-source names the project. -->
+<script src="https://nysfocus.com/popups/newsletter/v1/newsletter.js" data-source="PROJECT NAME" defer></script>
 <script>
   // Data files load relative to the page too.
   fetch("data.json").then((r) => r.json()).then((d) => console.log(d.note));

@@ -26,6 +26,8 @@ The quickest way: open an AI agent session (Claude Code, Codex) on this repo and
 - **Canonical and `og:url`** on every page are its `https://nysfocus.com/interactives/<slug>/…` address. No links to
   `pages.dev`, `github.io` or `workers.dev`.
 - **`sitemap.xml`** lists exactly the pages. `npm run build` writes it, so don't edit it by hand.
+- **A pop-up from `nyf-popups` on every page** before launch, its `data-source` naming the project, or a reason for none in
+  `interactive.json` (Pop-ups, below): a warning until then, a failure in `npm run check:launch`.
 - **`_headers`** starts with `X-Robots-Tag: noindex`, so the `workers.dev` copy stays out of search. The router removes it
   on nysfocus.com.
 - **`404.html`** exists.
@@ -316,16 +318,25 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
 Merging to `main` publishes to production. Readers only see it once `nyf-interactives` serves the slug.
 
 ## Pop-ups (nyf-popups)
-Pop-ups and calls to action come from `nyf-popups`, at `nysfocus.com/popups/` (its README), never copied into a project.
-- **The newsletter pop-up:** one tag on every page, after the page's own scripts, `data-source` naming the project (its
-  label in Plausible, "Veto Watch pop-up"):
+Every interactive has a pop-up before launch (Kyle, 2026-12-10): `npm test` warns while a page has none, and
+`npm run check:launch` fails. Pop-ups and calls to action come from `nyf-popups`, at `nysfocus.com/popups/` (its README),
+never copied into a project.
+- **The newsletter pop-up** is in the template's pages already: one tag on every page, after the page's own scripts. Set
+  its `data-source` to the project's name (its label in Plausible, "Veto Watch pop-up"); the template's placeholder,
+  `PROJECT NAME`, fails at launch:
   ```html
   <script src="https://nysfocus.com/popups/newsletter/v1/newsletter.js" data-source="Veto Watch" defer></script>
   ```
   Its sign-ups go to `/interactives/<slug>/api/signup`, answered by the router once the project's launched entry names
   its Mailchimp tag (`signup: { tag: "Veto Watch 2026" }`, Launch step 4). The project needs no key, token or route. On a
   `-test` address and a Preview, the pop-up shows but a sign-up can't go through.
+- **A pop-up of the project's own** (its own wording, photo or call to action): made in `nyf-popups` as a new pop-up
+  (`src/<name>/<name>.js`, starting from a copy of the newsletter's), released and versioned there like any other, and
+  linked the same way (`https://nysfocus.com/popups/<name>/v<N>/<name>.js`). The check accepts any pop-up from there.
 - **A new version** of a pop-up is taken by changing the number in its tag, in a PR whose preview shows it first.
+- **No pop-up:** a project that shouldn't have one says why in `interactive.json`,
+  `"popup": { "exempt": "<the reason>" }`, and its router entry says so too (`noSignup`). Exempt today: the 2026 county
+  elections dashboard (Kyle, 2026-12-10).
 
 ## Launch
 Each step is a PR in `nyf-interactives` (its `CLAUDE.md` has the details):

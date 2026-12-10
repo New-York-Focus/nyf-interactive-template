@@ -218,11 +218,30 @@ if (cfg.worker) {
   if (fnDirs.length && cfg.functions !== true) fail(fnDirs[0], "this project has Functions: declare them with \"functions\": true in interactive.json (their rules are in AGENTS.md)");
   for (const d of fnDirs) checkServerCode(walk(d), { writes: (f, src) => { if (/onRequest(Post|Put|Patch|Delete)\b/.test(src)) fail(f, "Functions are GET only"); } });
 } else fail("interactive.json", "needs worker, the Cloudflare Worker's name (a Pages project has pagesProject instead)");
+// A pop-up from nyf-popups on every page (Kyle, 2026-12-10: required before launch): a script from
+// https://nysfocus.com/popups/<popup>/v<N>/<popup>.js (the newsletter's, or a pop-up made for the project there), with
+// data-source naming the project (its label in Plausible), never the template's placeholder. Missing: a warning, and at
+// launch a failure. A project that shouldn't have one says why in interactive.json: "popup": { "exempt": "<reason>" }.
+const POPUP = /<script\b[^>]*\bsrc=["']https:\/\/nysfocus\.com\/popups\/([a-z][a-z0-9-]*)\/v[1-9]\d*\/\1\.js["'][^>]*>/i;
+const POPUP_PLACEHOLDER = "PROJECT NAME";
+const exempt = cfg.popup?.exempt;
+if (cfg.popup !== undefined && !(typeof exempt === "string" && exempt.trim().length >= 10))
+  fail("interactive.json", 'popup must be { "exempt": "<why this project has no pop-up>" }, or left out');
+const noPopup = [];
+if (!exempt) for (const f of pages(dir)) {
+  const tag = read(f).match(POPUP)?.[0];
+  const source = tag && attr(tag, "data-source");
+  if (!tag) noPopup.push(`${f} (no pop-up)`);
+  else if (!source || source.trim() === POPUP_PLACEHOLDER) noPopup.push(`${f} (data-source is ${source ? "the placeholder" : "missing"})`);
+}
+if (noPopup.length && LAUNCH) for (const p of noPopup) fail(p.replace(/ \(.*$/, ""), `needs a pop-up from nyf-popups before launch, its data-source naming the project: ${p.match(/\((.*)\)$/)[1]} (README › Pop-ups)`);
+
 // Secrets never go in the repo.
 for (const f of htmlFiles(dir)) if (/(api[_-]?key|secret|token)\s*[:=]\s*["'][A-Za-z0-9_\-]{16,}["']/i.test(read(f))) fail(f, "looks like it contains a key or token");
 
 if (setupCards.length) console.warn(`check: ${setupCards.length} page(s) still use the setup card (${setupCards.slice(0, 3).join(", ")}${setupCards.length > 3 ? "…" : ""}); npm run check:launch fails until each has its own link-card image`);
 if (heavy.length) console.warn(`check: ${heavy.length} page(s) over ${MAX_KB} KB of HTML (${heavy.slice(0, 3).join(", ")}${heavy.length > 3 ? "…" : ""}); move data and maps into shared files the browser caches, or make them smaller (README › Speed)`);
+if (noPopup.length && !LAUNCH) console.warn(`check: ${noPopup.length} page(s) without a pop-up ready for launch (${noPopup.slice(0, 3).join(", ")}${noPopup.length > 3 ? "…" : ""}); npm run check:launch fails until each has one, or interactive.json gives a reason for none (README › Pop-ups)`);
 if (behind.length && !LAUNCH) console.warn(`check: brand.json pins ${behind.join(" and ")}; change the number, npm test, and look at the PR's preview`);
 if (problems.length) {
   console.error(`${problems.length} problem(s):\n` + problems.map((p) => "  - " + p).join("\n"));

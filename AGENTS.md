@@ -22,8 +22,9 @@ directly; Claude Code reads it through `CLAUDE.md`).
   served without running the code (a live-data project may run it on its pages to write how fresh their data is into
   them, any failure serving the page as built: README › Server routes). The router strips `/interactives/<slug>`, so
   routes are the Worker's own paths.
-  - Routes readers' browsers call are GET only (the one exception: a route the router lists for POST, such as a
-    newsletter sign-up, which it allows only from a nysfocus.com page, with a shared secret the route checks).
+  - Routes readers' browsers call are GET only (the one exception: a route the router lists for POST, from a
+    nysfocus.com page only, with a shared secret the route checks). A project never builds a newsletter sign-up: the
+    router answers it (Decisions, 2026-12-10).
   - A route that writes (an ingest, an admin action) checks a secret token (a Worker secret Kyle sets) in the
     `Authorization` header, is never cached, and is reached at the Worker's own `workers.dev` address (nysfocus.com is
     GET only). It's never called from a reader's browser; if an operator's browser posts to it (a script on a results
@@ -84,8 +85,15 @@ change is logged in the repo:
 - 2026-10-29 · Knockout's "1" (which can read as "I") is kept, as on nysfocus.com. Check numerals in small labels when
   choosing a new headline font. Kyle
 - 2026-11-04 · No Wisepops on interactives (replacing "Wisepops runs on every page", 2026-10-29: its monthly pageviews ran
-  out on election night, and a project uses its own newsletter sign-up instead). AdSense, the site's "articles read"
-  cookie and its JS bundle stay off interactives (2026-10-29). Kyle
+  out on election night; our own newsletter pop-up replaced it, from nyf-popups since 2026-12-10). AdSense, the site's
+  "articles read" cookie and its JS bundle stay off interactives (2026-10-29). Kyle
+- 2026-12-10 · Pop-ups and calls to action come from `nyf-popups`, served once at `nysfocus.com/popups/` by its own
+  Worker and versioned in the address, never copied into a project (as brand files come from `nyf-brand`). The newsletter
+  pop-up (the 2026 election results', with its rules) is one tag on every page,
+  `<script src="https://nysfocus.com/popups/newsletter/v1/newsletter.js" data-source="<Project>" defer></script>`, and
+  its sign-ups are answered by the `nyf-interactives` router with one Mailchimp key: the project's router entry names its
+  Mailchimp tag (`signup: { tag: "<Project> YYYY" }`). A project holds no copy of a pop-up and no key, token or route for
+  it (replacing each project's own sign-up route and secrets). Kyle
 - 2026-10-29 · Plausible tags every interactive pageview `event-category="Interactives"`. Kyle
 - 2026-10-29 · Link-card images carry no text (platforms show the title beside them): the graphic, a small ink logo top
   left and a yellow rule along the bottom; one per page where pages differ. 2026-11-04, an accepted alternative: a project

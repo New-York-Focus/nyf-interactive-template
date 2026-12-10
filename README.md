@@ -300,9 +300,9 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
 - **Code:** `worker/`, with `main` in `wrangler.jsonc`, and only what's deployed. List its routes in
   `assets.run_worker_first` so static pages don't run it. `AGENTS.md` › Rules has the rules for reader and write routes.
 - **Accepted alternatives** (Decisions): a live-data project may run its Worker on its pages too, to write how fresh their
-  data is into them, as long as any failure serves the page as built. A route a reader's browser posts to (a newsletter
-  sign-up) is allowed only through the router's list for that route, which checks the request comes from a nysfocus.com
-  page and adds a shared secret the route checks.
+  data is into them, as long as any failure serves the page as built. A route a reader's browser posts to is allowed
+  only through the router's list for that route, which checks the request comes from a nysfocus.com page and adds a
+  shared secret the route checks. Never for a newsletter sign-up: the router answers those itself (Pop-ups, below).
 - **Paths:** the `nyf-interactives` router removes `/interactives/<slug>` before a request reaches the Worker, so
   `nysfocus.com/interactives/<slug>/api/x` arrives as `/api/x`. Write routes aren't reached through nysfocus.com at
   all: they're called at the Worker's `workers.dev` address.
@@ -315,6 +315,18 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
 
 Merging to `main` publishes to production. Readers only see it once `nyf-interactives` serves the slug.
 
+## Pop-ups (nyf-popups)
+Pop-ups and calls to action come from `nyf-popups`, at `nysfocus.com/popups/` (its README), never copied into a project.
+- **The newsletter pop-up:** one tag on every page, after the page's own scripts, `data-source` naming the project (its
+  label in Plausible, "Veto Watch pop-up"):
+  ```html
+  <script src="https://nysfocus.com/popups/newsletter/v1/newsletter.js" data-source="Veto Watch" defer></script>
+  ```
+  Its sign-ups go to `/interactives/<slug>/api/signup`, answered by the router once the project's launched entry names
+  its Mailchimp tag (`signup: { tag: "Veto Watch 2026" }`, Launch step 4). The project needs no key, token or route. On a
+  `-test` address and a Preview, the pop-up shows but a sign-up can't go through.
+- **A new version** of a pop-up is taken by changing the number in its tag, in a PR whose preview shows it first.
+
 ## Launch
 Each step is a PR in `nyf-interactives` (its `CLAUDE.md` has the details):
 1. `"<slug>-test": { worker: "<worker>", preview: "<branch>" }`: check the Preview at `nysfocus.com/interactives/<slug>-test/`.
@@ -322,4 +334,5 @@ Each step is a PR in `nyf-interactives` (its `CLAUDE.md` has the details):
 3. Add the service binding for the Worker and change the entry to `{ worker, binding, test: true }`: check
    `<slug>-test` again, now through the path readers will use.
 4. Once `npm run check:launch` passes here (every page has its own link card), rename the entry to `<slug>` and remove
-   `test`. That merge is the launch.
+   `test`. That merge is the launch. A project with the newsletter pop-up adds its tag to the entry in the same PR:
+   `signup: { tag: "<Project> YYYY" }` (Pop-ups, above).

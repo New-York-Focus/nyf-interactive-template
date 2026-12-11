@@ -20,12 +20,12 @@
 <meta property="fb:profile_id" content="115211620321179">
 <meta name="twitter:site" content="@nysfocus">
 <meta name="twitter:creator" content="@nysfocus">
-<link rel="stylesheet" href="https://nysfocus.com/brand/site/v1/site.css" data-nyf-site="1">
+<link rel="stylesheet" href="https://nysfocus.com/brand/site/v3/site.css" data-nyf-site="3">
 <!-- /nyf-head -->
 </head>
 <body>
 <!-- nyf-header: the nysfocus.com header, from nysfocus.com/brand/ (brand.json) by npm run build; the router keeps it current. Don't edit here. -->
-<div class="nyf-header" data-nyf-site="1">
+<div class="nyf-header" data-nyf-site="3">
 <header class="print:hidden smaller">
                                         <div class="print:hidden fixed left-0 w-full"><div class="w-48 mx-auto mt-2"><a href="#content" class="sr-only focus:not-sr-only text-center border-2 border-dotted hover:border-solid border-black block bg-white uppercase z-50" tabindex="0"><span class="block p-2">Skip to content</span></a></div></div>
 <nav class="" data-nyf-closed="menuclosed" data-nyf-open="menuopen">
@@ -43,9 +43,9 @@
                     <button data-nyf-toggle class="transition-all inline-flex w-[28px] flex-none items-center justify-center rounded-md text-black hover:text-blackest focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500" aria-expanded="false">
                         <span class="sr-only">Open main menu</span>
                         <!-- Icon when menu is closed. -->
-                        <img alt="" src="https://nysfocus.com/img/menu.svg" class="block h-auto w-[24px] md:w-[28px]" width="28" height="22" data-nyf-closed="block" data-nyf-open="hidden">
+                        <img src="https://nysfocus.com/img/menu.svg" alt="" class="block h-auto w-[24px] md:w-[28px]" width="28" height="22" data-nyf-closed="block" data-nyf-open="hidden">
                         <!-- Icon when menu is open. -->
-                        <img alt="" src="https://nysfocus.com/img/menu-closed.svg" class="hidden h-auto w-[24px] w-[28px]" width="28" height="22" data-nyf-closed="hidden" data-nyf-open="block">
+                        <img src="https://nysfocus.com/img/menu-closed.svg" alt="" class="hidden h-auto w-[24px] w-[28px]" width="28" height="22" data-nyf-closed="hidden" data-nyf-open="block">
                     </button>
 	            </div>
 			    <div data-nyf-closed="hidden" data-nyf-open="block" class="hidden absolute left-0 top-0 md:top-[114px] z-30 h-screen bg-yellow md:bg-yellowesque md:h-auto menubox shadow-xl">
@@ -75,7 +75,7 @@
 			            	<a class="w-1/2 black-underline-hover block pt-1 px-2 transition-all" href="https://nysfocus.com/hiring">Careers</a>
 			            </div>
 			            <form method="GET" action="https://nysfocus.com/results" class="md:hidden flex w-full border-t-2 border-yellowish pt-8 mt-8 pl-8 pr-4">
-			                <input type="text" name="query" class="border border-greyLight px-4 py-2 font-sans text-xl w-full" value="" placeholder="Search...">
+			                <input type="text" name="query" class="border border-greyLight px-4 py-2 font-sans text-xl w-full" value="" placeholder="Search..." aria-label="Search">
 			                <button class="w-12 flex-none h-full submit opacity-50 hover:opacity-75 p-3"><svg width="100px" height="100px" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>search</title>
     <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
@@ -109,8 +109,8 @@
             	<a class="bg-yellowish mt-1 py-2 px-3 uppercase font-bold mx-1 md:hidden signup text-xs text-blackest whitespace-nowrap" href="https://nysfocus.com/newsletter">Sign Up</a>
                 <div class="hidden md:block pr-2 md:pr-4 searchblock">
                     <form method="GET" action="https://nysfocus.com/results" class="flex w-full h-10 ml-2 md:ml-6 relative">
-                    	<a href="#" class="absolute top-0 left-0 right-0 bottom-0 expandsearch z-20"></a>
-                        <input type="text" name="query" class="border border-greyLight px-3 leading-none font-sans text-base py-2 bg-white absolute w-[200px] left-[-220px] hidden query" value="" placeholder="Search...">
+                    	<a href="#" class="absolute top-0 left-0 right-0 bottom-0 expandsearch z-20" role="button" aria-label="Open search"></a>
+                        <input type="text" name="query" class="border border-greyLight px-3 leading-none font-sans text-base py-2 bg-white absolute w-[200px] left-[-220px] hidden query" value="" placeholder="Search..." aria-label="Search">
                         <button class="w-[28px] md:w-[15px] flex-none h-full submit hover:opacity-75">
                         	 <svg width="100px" height="100px" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>search</title>
@@ -152,7 +152,7 @@
   <p><a href="https://nysfocus.com/interactives/example-interactive/">Go to Example Interactive</a></p>
 </main>
 <!-- nyf-footer: the nysfocus.com footer, from nysfocus.com/brand/ (brand.json) by npm run build; the router keeps it current. Don't edit here. -->
-<div class="nyf-footer" data-nyf-site="1">
+<div class="nyf-footer" data-nyf-site="3">
 <footer class="print:hidden mt-auto relative z-30 bg-bluer text-white">
             <div class="block md:hidden opacity-25 absolute top-0 h-full left-[15px] border-white border-l-[3px]"></div>
             <div class="relative max-w-[1366px] mx-auto pl-10 pr-4 md:px-10 flex flex-wrap lg:flex-wrap-none pt-6 pb-16 md:py-16">
@@ -161,7 +161,7 @@
                         <a href="https://nysfocus.com/" class="block">
                             <img class="block h-auto w-36" src="https://nysfocus.com/img/new-york-focus-logo-yellow.svg" alt="New York Focus" width="240" height="27" />
                         </a>
-                        <p class="absolute md:relative bottom-[20px] md:bottom-0 left-[45px] md:left-0 text-left text-xs opacity-50 pt-4">&copy; 2026 &nbsp; &middot; &nbsp; <a class="white-underline" href="https://nysfocus.com/privacy-policy">Privacy Policy</a> <br> <button class="mr-1" type="button" data-cc="show-preferencesModal">Manage Cookie Preferences</button></p>
+                        <p class="absolute md:relative bottom-[20px] md:bottom-0 left-[45px] md:left-0 text-left text-xs opacity-50 pt-4">&copy; 2026 &nbsp; &middot; &nbsp; <a class="white-underline" href="https://nysfocus.com/privacy-policy">Privacy Policy</a> </p>
                     </div>
                     <div class="pt-8 md:pt-0 pb-8 md:px-8">
                         <p class="text-base md:text-lg leading-normal font-serif md:pb-8">New York Focus is a nonprofit, nonpartisan newsroom covering state and local politics in the Empire State. We aim to make government more transparent by publishing in-depth journalism that explains how the state really works.</p>

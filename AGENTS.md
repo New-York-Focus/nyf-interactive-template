@@ -79,8 +79,9 @@ change is logged in the repo:
 
 ## Decisions (all interactives)
 - 2026-10-29 · nysfocus.com is the brand's source of truth (colors, fonts, footer), not the Canva kit. Kyle
-- 2026-10-29 · The footer is the website's, as-is, kept in sync daily; including "Manage Cookie Preferences", which does
-  nothing on the site today (it may be removed there). Kyle
+- 2026-10-29 · The footer is the website's, as-is, kept in sync daily. 2026-12-11: without "Manage Cookie Preferences",
+  which did nothing and which nysfocus.com has removed (replacing "including 'Manage Cookie Preferences' … it may be
+  removed there"; site v3 in nyf-brand). Kyle
 - 2026-10-29 · Tracking isn't held for cookie consent, the same as nysfocus.com. Kyle
 - 2026-10-29 · Knockout's "1" (which can read as "I") is kept, as on nysfocus.com. Check numerals in small labels when
   choosing a new headline font. Kyle

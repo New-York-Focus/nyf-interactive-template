@@ -326,7 +326,10 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
   every PR after `npm test`, installing from `package-lock.json` first. Keep test code out of `worker/`: `npm test` checks
   everything there as deployable code (a fake token in a test would fail it).
 - **Rebuilds from live data** (a scheduled workflow, or one the Worker starts when the data changes) run with
-  `NYF_REBUILD=1` in their environment. A rebuild exists to publish new data, so what new data can trip warns there and
+  `NYF_REBUILD=1` in their environment, and so does the Worker's production build: Workers Builds runs `npm test`
+  again on the rebuild's commit before deploying it, so without the variable there (Worker › Settings › Build › Build
+  variables, on the build for `main`), a rebuild that only warned would commit pages its deploy then refuses. Set it
+  on the production build only: PRs are checked by GitHub, which never sets it. A rebuild exists to publish new data, so what new data can trip warns there and
   fails only in a PR:
   - `npm test` (`scripts/check.mjs`): a page's title or description too wide for search, or the same as another page's,
     becomes a `::warning::` on the run's summary. Everything else (links, analytics, the brand, the sitemap) still fails:

@@ -56,6 +56,10 @@ If I already gave any of these in my message, don't ask again.
   - Fill in `interactive.json` (slug, `worker` = the repo name, title) and the same name in `wrangler.jsonc`.
   - Replace `example-interactive` everywhere.
   - Fill in "This project" in `AGENTS.md`: what it is, who works on it, how it's built, and how to rebuild it.
+  - Give it a **Sources** section on day one: each source of data, how the project reads it, and its limits for automated
+    reading (robots.txt, a bot challenge, terms of use, rate limits, what needs a key). Check them before designing
+    around a source. (Veto Watch: LRS's robots.txt blocks every automated read and nysenate.gov is behind a bot
+    challenge, which reshaped the design late.)
   - Run `npm run card:setup` for a plain setup card, so `npm test` passes and the setup can be committed right away.
     Every page needs its own link card before launch: `npm run check:launch` fails on the setup card.
   - Set the newsletter pop-up's `data-source` to the project's name on every page (`PROJECT NAME` in the template). Every
@@ -98,7 +102,8 @@ Kyle has the Cloudflare access, so ask me to send Kyle these:
    Worker settings). Plus any secret a write route needs.
 2. **A test address:** an entry in `nyf-interactives` so we can check the project's Preview at
    `nysfocus.com/interactives/<slug>-test/` with the real fonts.
-3. **The launch:** after production is deployed, the router's service binding to the Worker, tried at `<slug>-test`, then
+3. **The launch:** once every source has been tested end to end (a real message or record arrives and shows on the
+   page), and after production is deployed, the router's service binding to the Worker, tried at `<slug>-test`, then
    the entry at `/<slug>/`, with the project's Mailchimp tag for its pop-up's sign-ups (`README.md` › Launch).
 
 After the launch, check the live pages and the sitemap at `nysfocus.com/interactives/<slug>/sitemap.xml`.

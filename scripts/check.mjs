@@ -27,10 +27,15 @@ function jsonc(text) {
 const dir = process.argv[2] || "site";
 // --launch (npm run check:launch): the check before a project's router entry goes live, which also fails on setup cards.
 const LAUNCH = process.argv.includes("--launch");
-const setupCards = [];
+// --rebuild, or NYF_REBUILD=1 (a scheduled rebuild from live data, README › Server routes): what new data can trip (a
+// page's title or description too wide for search, or the same as another page's) warns instead of failing, so a new bill's
+// long name can't stop live updates. A PR's check, which never sets it, still fails on them, and the fix goes in a PR.
+const REBUILD = process.argv.includes("--rebuild") || process.env.NYF_REBUILD === "1";
+const setupCards = [], dataWarnings = [];
 const cfg = config(process.argv.slice(3).find((a) => !a.startsWith("--")));
 const problems = [];
 const fail = (file, msg) => problems.push(`${file}: ${msg}`);
+const dataFail = (file, msg) => (REBUILD ? dataWarnings : problems).push(`${file}: ${msg}`);
 const read = (f) => readFileSync(`${dir}/${f}`, "utf8");
 
 // Scripts and styles may contain "/" in code; links in markup are what resolve against the folder.
@@ -67,12 +72,12 @@ for (const f of pages(dir)) {
   // Search: a title and a description that fit in Google's results, different on every page.
   const title = decode((head.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || "");
   if (!title) fail(f, "no <title> (the title in search results)");
-  else if (width(title, TITLE.px) > TITLE.max) fail(f, `<title> is ${width(title, TITLE.px)}px wide in search results, over ${TITLE.max}px: "${title}"`);
+  else if (width(title, TITLE.px) > TITLE.max) dataFail(f, `<title> is ${width(title, TITLE.px)}px wide in search results, over ${TITLE.max}px: "${title}"`);
   const desc = content("name", "description");
   if (!desc) fail(f, 'no <meta name="description"> (the summary in search results)');
-  else if (width(desc, DESCRIPTION.px) > DESCRIPTION.max) fail(f, `meta description is ${width(desc, DESCRIPTION.px)}px wide in search results, over ${DESCRIPTION.max}px`);
+  else if (width(desc, DESCRIPTION.px) > DESCRIPTION.max) dataFail(f, `meta description is ${width(desc, DESCRIPTION.px)}px wide in search results, over ${DESCRIPTION.max}px`);
   for (const [v, seen, what] of [[title, titles, "<title>"], [desc, descriptions, "meta description"]])
-    if (v) { if (seen.has(v)) fail(f, `same ${what} as ${seen.get(v)}`); else seen.set(v, f); }
+    if (v) { if (seen.has(v)) dataFail(f, `same ${what} as ${seen.get(v)}`); else seen.set(v, f); }
   // Link card: a 1200x630 PNG or JPEG in this project, described for people who can't see it.
   const image = content("property", "og:image");
   if (!image) fail(f, 'no <meta property="og:image"> (the link-card image)');
@@ -243,6 +248,8 @@ if (setupCards.length) console.warn(`check: ${setupCards.length} page(s) still u
 if (heavy.length) console.warn(`check: ${heavy.length} page(s) over ${MAX_KB} KB of HTML (${heavy.slice(0, 3).join(", ")}${heavy.length > 3 ? "…" : ""}); move data and maps into shared files the browser caches, or make them smaller (README › Speed)`);
 if (noPopup.length && !LAUNCH) console.warn(`check: ${noPopup.length} page(s) without a pop-up ready for launch (${noPopup.slice(0, 3).join(", ")}${noPopup.length > 3 ? "…" : ""}); npm run check:launch fails until each has one, or interactive.json gives a reason for none (README › Pop-ups)`);
 if (behind.length && !LAUNCH) console.warn(`check: brand.json pins ${behind.join(" and ")}; change the number, npm test, and look at the PR's preview`);
+// In GitHub Actions, ::warning:: puts each on the run's summary, where a person sees it.
+for (const w of dataWarnings) console.warn(`${process.env.GITHUB_ACTIONS ? "::warning::" : "check (rebuild): "}${w}; fix it in a PR`);
 if (problems.length) {
   console.error(`${problems.length} problem(s):\n` + problems.map((p) => "  - " + p).join("\n"));
   process.exit(1);

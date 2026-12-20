@@ -13,6 +13,8 @@
     "scripts/seo.mjs",
     "scripts/card.mjs",
     "scripts/arial-widths.mjs",
+    "scripts/style.mjs",
+    "scripts/style.test.mjs",
     ".github/workflows/check.yml",
     ".github/workflows/template.yml"
   ],

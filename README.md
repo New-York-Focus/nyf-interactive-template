@@ -99,14 +99,28 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
   secondary text (a kicker, a source line, a party under a name, map legends); 16px for text, tables and controls; 18px
   for a section's description; 20px for the dek. Between a page's blocks, a section gap (`--nyf-section`), never stacked
   margins.
-- **Editorial style** (New York Focus's style guide, in reader-facing text): "US" without periods ("US House"); the
-  Oxford comma; office titles in full before a name ("Governor Kathy Hochul", "Representative Mike Lawler", "State
-  Senator Leroy Comrie Jr."); "Assemblymember", one word; "State Assembly" and "State Senate", the chambers' legal names.
-  Candidates' and officials' names as the official source has them. Months spelled out in sentences and source lines
-  ("registered by the October 24 deadline", "registered voters as of November 1"); abbreviated only where a heading or
-  label must be brief ("Last updated at 10:42 pm ET on Nov. 3"). Times as "10:42 pm" and "12:50 am", not the AP's
-  "p.m." (New York Focus's style guide); with the day where they can span days ("Called by the AP at 10:30 pm ET on
-  Nov. 4": the 2026 election results' calls came over three days).
+- **Editorial style** (New York Focus's style guide, the newsroom's Google Doc, in reader-facing text; Decisions,
+  2026-12-20):
+  - "US" without periods ("US House"); the serial comma; names as the official source has them.
+  - **Titles and chambers** in full before a name, without "state": "Governor Kathy Hochul", "Representative Mike
+    Lawler", "Senator Joe Thornton", "Assemblymember Tom Smith" ("Assemblymember", one word); "the New York Senate",
+    "the New York Assembly", "the Senate", "the Assembly". "state Senate", "state Assemblymember" only where state and
+    federal offices are mixed (a page of both) or it would otherwise be unclear.
+  - **Numbers in running text** (deks, sentences, notes): zero to nine in words, then numerals ("five bills", "13
+    counties"); "5 percent", never "%"; rounded millions as "1 million", "24.7 billion". **In displays** (a featured
+    metric, a table, a chart, a map's hover card) and wherever precision matters (vote totals): numerals, exact figures
+    and "%" ("6", "45.2%", "1,308,045").
+  - **Dates:** "December 4" with a day alone; a full date abbreviated, "Dec. 4, 2026" (Jan., Feb., Mar., Apr., May,
+    June, July, Aug., Sept., Oct., Nov., Dec.); "January 2022", no comma; headlines spelled out ("December 4, 2026").
+    A display label that must be brief may shorten a day too ("Last updated at 10:42 pm ET on Nov. 3").
+  - **Times** as "10:42 pm" and "12:50 am", lowercase without periods; with the day where they can span days ("Called by
+    the AP at 10:30 pm ET on Nov. 4": the 2026 election results' calls came over three days).
+  A count of what's left says first what's already done: "She has acted on one and must decide on the other by
+  December 31", not "She must decide on one more by December 31" (Veto Watch's deadline deks).
+  `scripts/style.mjs` has these as code, tested. Running text: `number` ("five"; "24.7 billion"), `count`, `percent`
+  ("5 percent"). Displays: `figure` ("6", "1,308,045") and `pct` ("45.2%"). Both: `date` ("December 4", "Dec. 4,
+  2026"), `month`, `time`, `list` (the serial comma), `office` ("Senator", "Assemblymember") and `chamber` ("New York
+  Senate"). Use them in a build rather than writing your own.
 - **Accepted alternatives** (Decisions): a dense dashboard with many sections may head them with a thin yellow rule and a
   heading in capitals (`.nyf-section-rule`) instead of the full bar; a data page may set its dek in sans, as wide as the
   page (`.nyf-dek.nyf-dek-data`), and keep Chronicle for long reading only (a live blog's posts); a project with many
@@ -311,6 +325,32 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
 - **Tests:** in `test/` (fixtures in `test/fixtures/`), run by a `test:project` script in `package.json`. GitHub runs it on
   every PR after `npm test`, installing from `package-lock.json` first. Keep test code out of `worker/`: `npm test` checks
   everything there as deployable code (a fake token in a test would fail it).
+- **Rebuilds from live data** (a scheduled workflow, or one the Worker starts when the data changes) run with
+  `NYF_REBUILD=1` in their environment. A rebuild exists to publish new data, so what new data can trip warns there and
+  fails only in a PR:
+  - `npm test` (`scripts/check.mjs`): a page's title or description too wide for search, or the same as another page's,
+    becomes a `::warning::` on the run's summary. Everything else (links, analytics, the brand, the sitemap) still fails:
+    data can't break those, so a failure there is a code problem that shouldn't go live.
+  - The project's own tests: a test that judges the data (a source printing a record differently, a hand entry that the
+    record now agrees with or contradicts) prints `::warning::` and passes when `process.env.NYF_REBUILD === "1"`, and
+    fails otherwise. A test of the code always fails. (Veto Watch: a test on the governor's memos' closing lines would
+    have stopped every rebuild over four memos printed differently.)
+
+  A PR's checks never set it, so whoever opens the next PR sees the problem and fixes it there.
+- **Failures open an issue.** A scheduled rebuild or data check that fails opens a GitHub issue, once while it's open,
+  so nobody has to be watching (the template's weekly check, `.github/workflows/template.yml`, does it the same way):
+  ```yaml
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Rebuild from live data failing"
+          [ -n "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ] ||
+            gh issue create --title "$title" --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+  ```
+  with `issues: write` under the workflow's `permissions`. Close the issue once it's fixed. A live-data project's
+  `api/status` says when the data was last checked; a workflow that reads it and opens the same kind of issue when the
+  last check is too old catches a job that stopped running without failing.
 - **Local build tools** (map tools, Playwright for link cards) go in `source/package.json`, so the root, which Workers
   Builds installs, keeps only what the Worker and its tests need. A globally installed Playwright loads in an ES module
   with `createRequire(import.meta.url)("playwright")`; `import` doesn't find it.
@@ -344,6 +384,9 @@ Each step is a PR in `nyf-interactives` (its `CLAUDE.md` has the details):
 2. Merge to `main` here, so production is deployed (readers can't reach it yet).
 3. Add the service binding for the Worker and change the entry to `{ worker, binding, test: true }`: check
    `<slug>-test` again, now through the path readers will use.
-4. Once `npm run check:launch` passes here (every page has its own link card), rename the entry to `<slug>` and remove
+4. Every source the project reads is tested end to end before launch: a real message, file or record sent through it
+   arrives and shows up on the page, and a live-data project's `api/status` shows when each source last delivered.
+   (Veto Watch: the governor's press office email list never delivered a single message, and nobody noticed until late.)
+5. Once `npm run check:launch` passes here (every page has its own link card), rename the entry to `<slug>` and remove
    `test`. That merge is the launch. A project with the newsletter pop-up adds its tag to the entry in the same PR:
    `signup: { tag: "<Project> YYYY" }` (Pop-ups, above).

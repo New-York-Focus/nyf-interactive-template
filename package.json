@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/brand.mjs site && node scripts/build-sitemap.mjs site",
     "check": "node scripts/check.mjs site",
-    "test": "npm run build && npm run check",
+    "test": "npm run build && npm run check && node --test scripts/style.test.mjs",
     "check:launch": "npm run build && node scripts/check.mjs site --launch",
     "template:sync": "node scripts/template.mjs sync",
     "template:check": "node scripts/template.mjs check",

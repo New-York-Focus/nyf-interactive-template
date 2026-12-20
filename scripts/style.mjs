@@ -1,6 +1,10 @@
 // New York Focus's style guide for reader-facing text, as code. The source is the newsroom's style guide (the "New York
 // Focus Style Guide" Google Doc: Numbers, Commas, Dates, Time, Titles); README › Brand › Editorial style has the rest.
-// Import what a build needs:   import { number, count, percent, date, month, time, list, office } from "./style.mjs";
+// Running text (deks, sentences, notes) follows the guide's number rules; displays (a featured metric, a table, a chart,
+// a hover card) and figures where precision matters (vote totals) take numerals, exact figures and "%" (Decisions,
+// 2026-12-20): number, count and percent are for running text, figure and pct for displays.
+// Import what a build needs:   import { number, count, percent, figure, pct, date, month, time, list, office, chamber }
+//                               from "./style.mjs";
 // Tests: scripts/style.test.mjs (part of npm test). Pulled together from the 2026 projects, each of which had its own.
 // Not done here, so mind them in the text around these: a sentence never starts with a numeral (spell it out, or
 // reword); ages and a noun before a number take numerals ("grade 5", "room 9"); a full date mid-sentence takes a comma
@@ -21,9 +25,16 @@ export function number(x, { round = false } = {}) {
 // A number and its noun: "one bill", "six bills", "1,126 bills"; count(2, "county", "counties").
 export const count = (x, one, many = `${one}s`) => `${number(x)} ${x === 1 ? one : many}`;
 
-// A percentage in figures and the word, never "%": "5 percent", "45.2 percent" ({ digits }, rounded; 0 by default).
-export const percent = (x, { digits = 0 } = {}) =>
-  `${x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })} percent`;
+const fixed = (x, digits) => x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+// Running text: a percentage in figures and the word, never "%": "5 percent", "45.2 percent" ({ digits }; 0 by default).
+export const percent = (x, { digits = 0 } = {}) => `${fixed(x, digits)} percent`;
+
+// Displays: a number in figures, exactly, whatever its size: "6", "1,308,045".
+export const figure = (x) => x.toLocaleString("en-US");
+
+// Displays: a percentage with "%": "45.2%" ({ digits }; 1 by default), "6%" ({ digits: 0 }).
+export const pct = (x, { digits = 1 } = {}) => `${fixed(x, digits)}%`;
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
   "December"];
@@ -67,11 +78,22 @@ export function list(xs, and = "and") {
   return `${xs.slice(0, -1).join(", ")}, ${and} ${xs.at(-1)}`;
 }
 
-// A state legislator's title before a name, never abbreviated: "Senator Julia Salazar", "Assemblymember Zohran Mamdani"
-// (the style guide). { state: true } gives "State Senator", where a reader might take "Senator" for a US senator.
-export function office(chamber, { state = false } = {}) {
+const which = (chamber, fn) => {
   const c = String(chamber).toLowerCase();
-  if (/senate/.test(c)) return state ? "State Senator" : "Senator";
-  if (/assembly/.test(c)) return "Assemblymember";
-  throw new Error(`office: unknown chamber "${chamber}" (Senate or Assembly)`);
+  if (/senate/.test(c)) return "Senate";
+  if (/assembly/.test(c)) return "Assembly";
+  throw new Error(`${fn}: unknown chamber "${chamber}" (Senate or Assembly)`);
+};
+
+// A state legislator's title before a name, never abbreviated and without "state": "Senator Joe Thornton",
+// "Assemblymember Tom Smith". { state: true } gives "state Senator", "state Assemblymember", only where state and
+// federal offices are mixed or it would otherwise be unclear (capitalize it at the start of a sentence).
+export function office(chamber, { state = false } = {}) {
+  const title = which(chamber, "office") === "Senate" ? "Senator" : "Assemblymember";
+  return state ? `state ${title}` : title;
+}
+
+// A chamber's name: "New York Senate", "New York Assembly"; { state: true } "state Senate", "state Assembly" (as office).
+export function chamber(c, { state = false } = {}) {
+  return `${state ? "state" : "New York"} ${which(c, "chamber")}`;
 }

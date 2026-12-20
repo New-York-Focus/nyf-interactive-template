@@ -135,10 +135,13 @@ change is logged in the repo:
 - 2026-10-30 · Data pages use the site's 1366px frame (`.nyf-wide`); article-like pages keep a narrow reading column. Kyle
 - 2026-10-31 · Deks under headlines are 20px at every width (`.nyf-dek`). 2026-11-04, an accepted alternative: a data page
   may set its dek in sans, as wide as the page (`.nyf-dek.nyf-dek-data`), and keep Chronicle for long reading only. Kyle
-- 2026-11-04 · Reader-facing text follows New York Focus's style guide: "US" without periods; the Oxford comma; office
-  titles in full before a name; "Assemblymember", one word; "State Assembly" and "State Senate" (README › Brand).
-  2026-11-05: months spelled out ("October 24"), abbreviated only where a heading or label must be brief; times as
-  "10:30 pm", not "p.m.". Kyle
+- 2026-12-20 · Reader-facing text follows New York Focus's style guide (README › Brand › Editorial style;
+  `scripts/style.mjs`), with these calls for interactives. Numbers: the guide's rules ("five", "5 percent", "24.7
+  billion") in running text; metric displays, tables and other figures where precision matters (vote totals) take
+  numerals, exact figures and "%". Dates: the guide's ("December 4", "Dec. 4, 2026", "January 2022"; headlines spelled
+  out), except a display label that must be brief ("Nov. 3"). Times "10:30 pm". Chambers and titles without "state":
+  "New York Senate", "New York Assembly", "Senator Joe Thornton", "Assemblymember Tom Smith"; "state Senate" or "state
+  Assemblymember" only where state and federal offices are mixed or it would otherwise be unclear. Kyle
 - 2026-11-04 · The brand kit's other colors join `brand.css` (Kyle, from Canva): `--nyf-black`, and as tertiary colors for
   uses that need more colors to tell things apart, `--nyf-blue-mid` (#3361a7), `--nyf-blue-light` (#638ecf),
   `--nyf-blue-pale` (#d4deed) and `--nyf-grey-light` (#cccccc). nysfocus.com stays the source of truth: Canva's yellow

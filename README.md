@@ -99,19 +99,28 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
   secondary text (a kicker, a source line, a party under a name, map legends); 16px for text, tables and controls; 18px
   for a section's description; 20px for the dek. Between a page's blocks, a section gap (`--nyf-section`), never stacked
   margins.
-- **Editorial style** (New York Focus's style guide, in reader-facing text): "US" without periods ("US House"); the
-  Oxford comma; office titles in full before a name ("Governor Kathy Hochul", "Representative Mike Lawler", "State
-  Senator Leroy Comrie Jr."); "Assemblymember", one word; "State Assembly" and "State Senate", the chambers' legal names.
-  Candidates' and officials' names as the official source has them. Months spelled out in sentences and source lines
-  ("registered by the October 24 deadline", "registered voters as of November 1"); abbreviated only where a heading or
-  label must be brief ("Last updated at 10:42 pm ET on Nov. 3"). Times as "10:42 pm" and "12:50 am", not the AP's
-  "p.m." (New York Focus's style guide); with the day where they can span days ("Called by the AP at 10:30 pm ET on
-  Nov. 4": the 2026 election results' calls came over three days).
+- **Editorial style** (New York Focus's style guide, the newsroom's Google Doc, in reader-facing text; Decisions,
+  2026-12-20):
+  - "US" without periods ("US House"); the serial comma; names as the official source has them.
+  - **Titles and chambers** in full before a name, without "state": "Governor Kathy Hochul", "Representative Mike
+    Lawler", "Senator Joe Thornton", "Assemblymember Tom Smith" ("Assemblymember", one word); "the New York Senate",
+    "the New York Assembly", "the Senate", "the Assembly". "state Senate", "state Assemblymember" only where state and
+    federal offices are mixed (a page of both) or it would otherwise be unclear.
+  - **Numbers in running text** (deks, sentences, notes): zero to nine in words, then numerals ("five bills", "13
+    counties"); "5 percent", never "%"; rounded millions as "1 million", "24.7 billion". **In displays** (a featured
+    metric, a table, a chart, a map's hover card) and wherever precision matters (vote totals): numerals, exact figures
+    and "%" ("6", "45.2%", "1,308,045").
+  - **Dates:** "December 4" with a day alone; a full date abbreviated, "Dec. 4, 2026" (Jan., Feb., Mar., Apr., May,
+    June, July, Aug., Sept., Oct., Nov., Dec.); "January 2022", no comma; headlines spelled out ("December 4, 2026").
+    A display label that must be brief may shorten a day too ("Last updated at 10:42 pm ET on Nov. 3").
+  - **Times** as "10:42 pm" and "12:50 am", lowercase without periods; with the day where they can span days ("Called by
+    the AP at 10:30 pm ET on Nov. 4": the 2026 election results' calls came over three days).
   A count of what's left says first what's already done: "She has acted on one and must decide on the other by
   December 31", not "She must decide on one more by December 31" (Veto Watch's deadline deks).
-  `scripts/style.mjs` has the style guide's rules as code, tested: `number` (zero to nine in words; "24.7 billion"),
-  `count`, `percent` ("5 percent"), `date` ("December 4"; a full date "Dec. 4, 2026"), `month`, `time`, `list` (the
-  serial comma) and `office` ("Senator", "Assemblymember"). Use them in a build rather than writing your own.
+  `scripts/style.mjs` has these as code, tested. Running text: `number` ("five"; "24.7 billion"), `count`, `percent`
+  ("5 percent"). Displays: `figure` ("6", "1,308,045") and `pct` ("45.2%"). Both: `date` ("December 4", "Dec. 4,
+  2026"), `month`, `time`, `list` (the serial comma), `office` ("Senator", "Assemblymember") and `chamber` ("New York
+  Senate"). Use them in a build rather than writing your own.
 - **Accepted alternatives** (Decisions): a dense dashboard with many sections may head them with a thin yellow rule and a
   heading in capitals (`.nyf-section-rule`) instead of the full bar; a data page may set its dek in sans, as wide as the
   page (`.nyf-dek.nyf-dek-data`), and keep Chronicle for long reading only (a live blog's posts); a project with many

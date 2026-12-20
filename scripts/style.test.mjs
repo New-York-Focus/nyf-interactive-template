@@ -1,7 +1,7 @@
 // Tests for scripts/style.mjs, run by npm test (node --test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { number, count, percent, date, month, nyDay, time, list, office } from "./style.mjs";
+import { number, count, percent, figure, pct, date, month, nyDay, time, list, office, chamber } from "./style.mjs";
 
 test("numbers: zero to nine in words, the rest in figures with commas (style guide › Numbers)", () => {
   assert.deepEqual([0, 1, 9, 10, 12, 999999, 1308045].map((x) => number(x)), ["zero", "one", "nine", "10", "12", "999,999", "1,308,045"]);
@@ -69,10 +69,22 @@ test("lists: the Oxford comma", () => {
   assert.equal(list(["A", "B", "C"], "or"), "A, B, or C");
 });
 
-test("offices: Senator and Assemblymember", () => {
+test("displays: exact figures and %", () => {
+  assert.deepEqual([6, 0, 1308045, 2359473].map(figure), ["6", "0", "1,308,045", "2,359,473"]);
+  assert.equal(pct(45.24), "45.2%");
+  assert.equal(pct(6, { digits: 0 }), "6%");
+  assert.equal(pct(50), "50.0%");
+});
+
+test("offices and chambers: without state, unless asked", () => {
   assert.equal(office("SENATE"), "Senator");
-  assert.equal(office("Senate", { state: true }), "State Senator");
   assert.equal(office("ASSEMBLY"), "Assemblymember");
   assert.equal(office("State Assembly"), "Assemblymember");
+  assert.equal(office("Senate", { state: true }), "state Senator");
+  assert.equal(office("assembly", { state: true }), "state Assemblymember");
+  assert.equal(chamber("SENATE"), "New York Senate");
+  assert.equal(chamber("Assembly"), "New York Assembly");
+  assert.equal(chamber("Senate", { state: true }), "state Senate");
   assert.throws(() => office("House"), /unknown chamber/);
+  assert.throws(() => chamber("House"), /unknown chamber/);
 });

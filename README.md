@@ -313,6 +313,18 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
 - **Tests:** in `test/` (fixtures in `test/fixtures/`), run by a `test:project` script in `package.json`. GitHub runs it on
   every PR after `npm test`, installing from `package-lock.json` first. Keep test code out of `worker/`: `npm test` checks
   everything there as deployable code (a fake token in a test would fail it).
+- **Rebuilds from live data** (a scheduled workflow, or one the Worker starts when the data changes) run with
+  `NYF_REBUILD=1` in their environment. A rebuild exists to publish new data, so what new data can trip warns there and
+  fails only in a PR:
+  - `npm test` (`scripts/check.mjs`): a page's title or description too wide for search, or the same as another page's,
+    becomes a `::warning::` on the run's summary. Everything else (links, analytics, the brand, the sitemap) still fails:
+    data can't break those, so a failure there is a code problem that shouldn't go live.
+  - The project's own tests: a test that judges the data (a source printing a record differently, a hand entry that the
+    record now agrees with or contradicts) prints `::warning::` and passes when `process.env.NYF_REBUILD === "1"`, and
+    fails otherwise. A test of the code always fails. (Veto Watch: a test on the governor's memos' closing lines would
+    have stopped every rebuild over four memos printed differently.)
+
+  A PR's checks never set it, so whoever opens the next PR sees the problem and fixes it there.
 - **Local build tools** (map tools, Playwright for link cards) go in `source/package.json`, so the root, which Workers
   Builds installs, keeps only what the Worker and its tests need. A globally installed Playwright loads in an ES module
   with `createRequire(import.meta.url)("playwright")`; `import` doesn't find it.

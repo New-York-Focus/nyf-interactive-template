@@ -107,6 +107,8 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
   label must be brief ("Last updated at 10:42 pm ET on Nov. 3"). Times as "10:42 pm" and "12:50 am", not the AP's
   "p.m." (New York Focus's style guide); with the day where they can span days ("Called by the AP at 10:30 pm ET on
   Nov. 4": the 2026 election results' calls came over three days).
+  `scripts/style.mjs` has these as code, tested: `number` (zero to nine in words), `count`, `date`, `time`, `list` (the
+  Oxford comma) and `office` ("Senator", "Assemblymember"). Use them in a build rather than writing your own.
 - **Accepted alternatives** (Decisions): a dense dashboard with many sections may head them with a thin yellow rule and a
   heading in capitals (`.nyf-section-rule`) instead of the full bar; a data page may set its dek in sans, as wide as the
   page (`.nyf-dek.nyf-dek-data`), and keep Chronicle for long reading only (a live blog's posts); a project with many

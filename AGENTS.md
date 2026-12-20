@@ -69,7 +69,9 @@ change is logged in the repo:
 - **Every PR description says what changed and why,** and how it was tested: it's the record the next person reads.
 - **Log lasting decisions.** When a PR makes a lasting call (a design, wording, data or technical choice others should
   keep), add a dated line with who made it to Decisions in the same PR (project decisions under "This project" below).
-  To change a decision, replace its line in the PR that changes it, rather than undoing it silently. If you're asked
+  To change a decision, replace its line in the PR that changes it, rather than undoing it silently. A line says the
+  current call alone, with its date and who made it: what it replaced, and why, go in that PR's description (the line
+  may name the PR, "#141"), not in "replacing X, which replaced Y" chains. If you're asked
   to do something that would undo a listed decision, say so before doing it, so the person can decide whether to
   check with whoever made it.
 - **Shared files** (listed in `template.json`) are changed in `nyf-interactive-template`, never in a project;
@@ -187,11 +189,16 @@ change is logged in the repo:
   street map, tiles from R2), never a third-party tile, glyph or sprite server (OpenFreeMap, Mapbox, CARTO and the
   like): readers' browsers fetch nothing from a host we don't run. Credit "© OpenStreetMap contributors" and
   "Protomaps". Prompted by an embed that loaded OpenFreeMap's tiles; nyf-embeds' check now fails on any such host. Kyle
+- 2026-12-20 · From Veto Watch: rebuilds from live data warn on what data can trip and PRs fail on it (`NYF_REBUILD=1`);
+  scheduled jobs open an issue when they fail; every source is tested end to end before launch; each project lists its
+  Sources and their limits for automated reading on day one; the style guide's rules are code (`scripts/style.mjs`); a
+  count of what's left says first what's done; Decisions lines say the current call alone. Kyle
 
 <!-- nyf-template-sync: everything above this line comes from nyf-interactive-template (npm run template:sync replaces it); everything below is this project's own. -->
 ## This project
-This is the template itself. A project describes itself here: who works on it, how it's built, and its own decisions
-(dated, with who made them).
+This is the template itself. A project describes itself here: who works on it, how it's built, its Sources (each source
+of data, how it's read, and its limits for automated reading: robots.txt, bot challenges, terms, rate limits, keys) and
+its own decisions (dated, with who made them).
 
 To start a new interactive, follow `NEW-INTERACTIVE.md`: it sets up a new repo from this one and builds there. Never build
 a project in this repo.

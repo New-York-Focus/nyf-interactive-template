@@ -107,6 +107,8 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
   label must be brief ("Last updated at 10:42 pm ET on Nov. 3"). Times as "10:42 pm" and "12:50 am", not the AP's
   "p.m." (New York Focus's style guide); with the day where they can span days ("Called by the AP at 10:30 pm ET on
   Nov. 4": the 2026 election results' calls came over three days).
+  A count of what's left says first what's already done: "She has acted on one and must decide on the other by
+  December 31", not "She must decide on one more by December 31" (Veto Watch's deadline deks).
   `scripts/style.mjs` has these as code, tested: `number` (zero to nine in words), `count`, `date`, `time`, `list` (the
   Oxford comma) and `office` ("Senator", "Assemblymember"). Use them in a build rather than writing your own.
 - **Accepted alternatives** (Decisions): a dense dashboard with many sections may head them with a thin yellow rule and a
@@ -325,6 +327,20 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
     have stopped every rebuild over four memos printed differently.)
 
   A PR's checks never set it, so whoever opens the next PR sees the problem and fixes it there.
+- **Failures open an issue.** A scheduled rebuild or data check that fails opens a GitHub issue, once while it's open,
+  so nobody has to be watching (the template's weekly check, `.github/workflows/template.yml`, does it the same way):
+  ```yaml
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Rebuild from live data failing"
+          [ -n "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ] ||
+            gh issue create --title "$title" --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+  ```
+  with `issues: write` under the workflow's `permissions`. Close the issue once it's fixed. A live-data project's
+  `api/status` says when the data was last checked; a workflow that reads it and opens the same kind of issue when the
+  last check is too old catches a job that stopped running without failing.
 - **Local build tools** (map tools, Playwright for link cards) go in `source/package.json`, so the root, which Workers
   Builds installs, keeps only what the Worker and its tests need. A globally installed Playwright loads in an ES module
   with `createRequire(import.meta.url)("playwright")`; `import` doesn't find it.
@@ -358,6 +374,9 @@ Each step is a PR in `nyf-interactives` (its `CLAUDE.md` has the details):
 2. Merge to `main` here, so production is deployed (readers can't reach it yet).
 3. Add the service binding for the Worker and change the entry to `{ worker, binding, test: true }`: check
    `<slug>-test` again, now through the path readers will use.
-4. Once `npm run check:launch` passes here (every page has its own link card), rename the entry to `<slug>` and remove
+4. Every source the project reads is tested end to end before launch: a real message, file or record sent through it
+   arrives and shows up on the page, and a live-data project's `api/status` shows when each source last delivered.
+   (Veto Watch: the governor's press office email list never delivered a single message, and nobody noticed until late.)
+5. Once `npm run check:launch` passes here (every page has its own link card), rename the entry to `<slug>` and remove
    `test`. That merge is the launch. A project with the newsletter pop-up adds its tag to the entry in the same PR:
    `signup: { tag: "<Project> YYYY" }` (Pop-ups, above).

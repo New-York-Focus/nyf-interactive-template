@@ -1,0 +1,57 @@
+# Live-data kit (kits/live-data/README.md): copy to .github/workflows/rebuild.yml in a project and fill in the steps
+# marked PROJECT. From Veto Watch's. It rebuilds the pages from the live data on a schedule, on demand ("Run workflow" in
+# the Actions tab) and when the Worker starts it (worker/rebuild.js), runs both test suites in rebuild mode, and
+# commits only the generated files straight to main, which Workers Builds deploys. If anything fails, nothing is
+# committed and an issue opens.
+# This file is the project's own once copied, not one of the template's shared files.
+name: Rebuild
+
+on:
+  schedule:
+    - cron: "43 11 * * *" # PROJECT: 6:43 am New York in winter (7:43 am in summer); pick times after the source updates
+    - cron: "43 2 * * *"  # 9:43 pm New York in winter
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Rebuild mode (README › Server routes): what new data can trip warns instead of failing. The Worker's production
+      # build in Workers Builds needs NYF_REBUILD=1 too (Settings › Build › Build variables, the build for main), or its
+      # deploy fails where this passed.
+      NYF_REBUILD: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: if [ -f package-lock.json ]; then npm ci; fi
+      - run: node source/snapshot.mjs   # PROJECT: read the live data (the Worker's api) into a committed snapshot
+      - run: node source/render.mjs     # PROJECT: draw the pages from the snapshot
+      - run: npm test
+      - run: npm run test:project --if-present
+      - name: Commit and push the rebuilt pages
+        run: |
+          git add source/snapshot.json site   # PROJECT: the generated files, and only those
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Rebuild from the live data ($(TZ=America/New_York date '+%B %-d, %-I:%M %P'))"
+          git push origin HEAD:main
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Rebuild from live data failing"
+          [ -n "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ] ||
+            gh issue create --title "$title" --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

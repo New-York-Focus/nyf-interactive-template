@@ -340,6 +340,9 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
     have stopped every rebuild over four memos printed differently.)
 
   A PR's checks never set it, so whoever opens the next PR sees the problem and fixes it there.
+- **Live data:** a project whose pages are built from data that changes while it's live starts from
+  `kits/live-data/` (its README): the rebuild workflow, the Worker starting a rebuild when the data changes, faster
+  checks for a set time, `api/status`, and values entered by hand before their official record. Copy what it needs.
 - **Failures open an issue.** A scheduled rebuild or data check that fails opens a GitHub issue, once while it's open,
   so nobody has to be watching (the template's weekly check, `.github/workflows/template.yml`, does it the same way):
   ```yaml

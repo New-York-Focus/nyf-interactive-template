@@ -74,6 +74,8 @@ If I already gave any of these in my message, don't ask again.
   - Keep it readable at phone width.
 - **Search and sharing:** every page needs its own title (within 580px), description (within 920px) and 1200×630
   link-card image with alt text. Link cards carry no text.
+- **Live data:** if the pages are built from data that changes while the project is live (votes, decisions, results),
+  start from `kits/live-data/` (its README): copy the parts it needs. Otherwise delete `kits/`.
 - **Server routes:** keep it static unless it truly needs them. If it does, follow the rules in `AGENTS.md`:
   - the code goes in `worker/` (`main` in `wrangler.jsonc`), its tests in `test/` (a `test:project` script);
     `site/` stays plain static files; see `README.md` › Server routes and tests;

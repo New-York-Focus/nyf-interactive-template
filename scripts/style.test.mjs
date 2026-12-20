@@ -1,12 +1,27 @@
 // Tests for scripts/style.mjs, run by npm test (node --test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { number, count, date, nyDay, time, list, office } from "./style.mjs";
+import { number, count, percent, date, month, nyDay, time, list, office } from "./style.mjs";
 
-test("numbers: zero to nine in words, the rest in figures with commas", () => {
-  assert.deepEqual([0, 1, 9, 10, 12, 1126, 1000000].map(number), ["zero", "one", "nine", "10", "12", "1,126", "1,000,000"]);
+test("numbers: zero to nine in words, the rest in figures with commas (style guide › Numbers)", () => {
+  assert.deepEqual([0, 1, 9, 10, 12, 999999, 1308045].map((x) => number(x)), ["zero", "one", "nine", "10", "12", "999,999", "1,308,045"]);
   assert.equal(number(-3), "-3");
   assert.equal(number(2.5), "2.5");
+});
+
+test("numbers: rounded millions and billions in a numeral and the word", () => {
+  assert.equal(number(1000000, { round: true }), "1 million");
+  assert.equal(number(24700000000, { round: true }), "24.7 billion");
+  assert.equal(number(370000000, { round: true }), "370 million");
+  assert.equal(number(1308045, { round: true }), "1.3 million");
+  assert.equal(number(999999, { round: true }), "999,999");
+  assert.equal(number(7, { round: true }), "seven");
+});
+
+test("percentages: figures and the word, never %", () => {
+  assert.equal(percent(5), "5 percent");
+  assert.equal(percent(45.24, { digits: 1 }), "45.2 percent");
+  assert.equal(percent(45.6), "46 percent");
 });
 
 test("counts: the number and its noun", () => {
@@ -17,12 +32,19 @@ test("counts: the number and its noun", () => {
   assert.equal(count(2, "county", "counties"), "two counties");
 });
 
-test("dates: months spelled out, abbreviated only when asked", () => {
+test("dates: spelled out with a day, abbreviated in a full date (style guide › Dates)", () => {
   assert.equal(date("2026-12-04"), "December 4");
-  assert.equal(date("2026-12-04", { year: true }), "December 4, 2026");
-  assert.equal(date("2026-09-30", { short: true }), "Sept. 30");
-  assert.equal(date("2026-06-01", { short: true }), "June 1");
-  assert.equal(date("2026-03-18", { short: true, year: true }), "March 18, 2026");
+  assert.equal(date("2022-01-01", { year: true }), "Jan. 1, 2022");
+  assert.deepEqual(["2022-03-01", "2022-04-01", "2022-05-01", "2022-06-01", "2022-07-01", "2022-09-01"].map((d) => date(d, { year: true })),
+    ["Mar. 1, 2022", "Apr. 1, 2022", "May 1, 2022", "June 1, 2022", "July 1, 2022", "Sept. 1, 2022"]);
+  assert.equal(date("2026-12-04", { year: true, spell: true }), "December 4, 2026");   // a headline
+  assert.equal(date("2026-11-03", { short: true }), "Nov. 3");                          // a brief label
+});
+
+test("months: spelled out, with a year and no comma", () => {
+  assert.equal(month("2022-01"), "January");
+  assert.equal(month("2021-11", { year: true }), "November 2021");
+  assert.equal(month("2026-03-18", { year: true }), "March 2026");
 });
 
 test("dates: a moment is its New York day", () => {

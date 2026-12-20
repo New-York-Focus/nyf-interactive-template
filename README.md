@@ -109,8 +109,9 @@ Not checked automatically, but expected: `twitter:image:alt` (the same as `og:im
   Nov. 4": the 2026 election results' calls came over three days).
   A count of what's left says first what's already done: "She has acted on one and must decide on the other by
   December 31", not "She must decide on one more by December 31" (Veto Watch's deadline deks).
-  `scripts/style.mjs` has these as code, tested: `number` (zero to nine in words), `count`, `date`, `time`, `list` (the
-  Oxford comma) and `office` ("Senator", "Assemblymember"). Use them in a build rather than writing your own.
+  `scripts/style.mjs` has the style guide's rules as code, tested: `number` (zero to nine in words; "24.7 billion"),
+  `count`, `percent` ("5 percent"), `date` ("December 4"; a full date "Dec. 4, 2026"), `month`, `time`, `list` (the
+  serial comma) and `office` ("Senator", "Assemblymember"). Use them in a build rather than writing your own.
 - **Accepted alternatives** (Decisions): a dense dashboard with many sections may head them with a thin yellow rule and a
   heading in capitals (`.nyf-section-rule`) instead of the full bar; a data page may set its dek in sans, as wide as the
   page (`.nyf-dek.nyf-dek-data`), and keep Chronicle for long reading only (a live blog's posts); a project with many

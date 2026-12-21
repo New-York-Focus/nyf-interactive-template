@@ -14,6 +14,7 @@ project needs into it, then delete `kits/` from the project. Nothing here is syn
 | `source/snapshot.mjs` | `source/snapshot.mjs` | Pages built at deploy: the build reads the API, or the saved snapshot if it can't. |
 | `source/stamp.mjs` | `source/stamp.mjs` | Pages built at deploy: each page carries its build time. |
 | `source/freshness.mjs`, `workflows/freshness.yml` | `source/`, `.github/workflows/` | Pages built at deploy: an issue opens when the live pages trail the data past the project's alarm margin. |
+| `worker/live.js` | `worker/live.js` | Data that changes every few minutes: pages built once, the Worker writing the newest data into each as it serves it. |
 | `test/*.test.mjs` | `test/` | Their tests, run by the project's `test:project`. Fix the import paths to where the files went. |
 
 The template's own CI runs these tests (`.github/workflows/kits.yml`, in the template only).
@@ -44,8 +45,8 @@ console.log('rebuild', JSON.stringify(r));               // the outcome only: ne
 ## Pages built at deploy
 For data that changes a few times a day (track 1 of "Building interactive pages at deploy", Kyle, 2026-12-21). The
 pages are never committed: Workers Builds builds them from the data on every deploy, so data updates can't conflict with
-anyone's PR. Data that changes every few minutes (an election night) doesn't rebuild pages at all: the page reads the
-data from the Worker, as the 2026 election results did.
+anyone's PR. Data that changes every few minutes (an election night) doesn't rebuild pages at all (Pages filled as
+they're served, below).
 
 - **`wrangler.jsonc`:** `"assets": { "directory": "./dist", … }`, and `dist/` in `.gitignore` (`npm test` checks both).
   Hand-written files stay in `site/`; the build copies them into `dist/` and draws the pages there. The R2 bucket for
@@ -67,6 +68,43 @@ if (r.started) await saveSnapshot(env.FILES, SLUG, await snapshotBody(env));   /
 - **The freshness watch:** `workflows/freshness.yml` every 15 minutes, with the alarm margin in `interactive.json`,
   `"freshness": { "alarmMinutes": 30 }` (60 when left out). It needs `dataAt` in `api/status`: when the data last
   changed. No `GITHUB_TOKEN`, and no Rebuild workflow.
+
+## Pages filled as they're served
+For data that changes every few minutes, such as an election night (track 2 of "Building interactive pages at deploy",
+Kyle, 2026-12-21): rebuilding about 300 pages every two minutes would take about 720 builds a day, past Workers Builds'
+monthly minutes within days. So the pages are built once (committed, or at deploy as above, from no data), and the data
+never rebuilds them. The page's own script reads the data from the Worker (`api/…`, every minute); the Worker writes the
+same data into each page's HTML as it serves it, so search engines, link previews and readers without JavaScript see
+today's numbers. From the 2026 election results, which did this for its kicker and metadata.
+
+- **Mark what changes** in the page, as nyf-brand marks the header: `<!-- nyf-live:governor -->…<!-- /nyf-live:governor -->`
+  (lowercase letters, numbers and hyphens). The build draws each region from no data, at its final size, with the same
+  render function the Worker uses (`fillLive(html, render)` runs in Node too), so nothing moves when the data comes in.
+- **List the pages** in `assets.run_worker_first` (`"/", "/*/", "/*/*/"`, as the election results did) and serve them with
+  `serveLive`:
+
+```js
+import { serveLive, keep } from './live.js';
+let results;   // one per Worker instance: the data read at most every 15 seconds
+export default {
+  async fetch(request, env) {
+    results ||= keep(() => env.RESULTS.get('results', { type: 'json', cacheTtl: 30 }));
+    const path = new URL(request.url).pathname;
+    // …the api/ routes first…
+    return serveLive(request, {
+      assets: env.ASSETS, data: () => results(), render,            // render(key, inner, data, path): HTML, or null
+      updated: (d) => d.receivedAt, version: (d) => d.receivedAt,   // Last-Modified, og:updated_time, dateModified
+    });
+  },
+};
+```
+
+- **What it guarantees:** only GET and HEAD on pages; any failure, no data yet (a Preview) or a region whose render
+  throws, and that part of the page is served as built. Browsers always ask again (`max-age=0, must-revalidate`, no
+  ETag), so no one keeps an old count. With `version`, each page is written once per data change and kept per Worker
+  instance (24 MB at most), not on every view: about 1 ms for a 400 KB page with 300 regions, measured in Node.
+- **The router:** a launched project's pages pass through `nyf-interactives`, which may swap the header and footer
+  (`brandSite`) on top; neither touches the other's markers.
 
 ## `api/status`
 Every live project answers `GET api/status` with when each source was last checked and last delivered, its last error

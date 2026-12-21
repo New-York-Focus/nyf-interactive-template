@@ -356,8 +356,9 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
   - **Every few minutes** (an election night): pages are built once, by PR, at their final size with no data; the page
     reads the data from the Worker (`api/…`, cached a few seconds at the edge), and the Worker writes it into the HTML
     as it serves each page (`run_worker_first`), any failure serving the page as built. Nothing is rebuilt for data. The
-    2026 election results work this way, writing in how fresh their results are; writing the results themselves in is
-    the next step for the kit.
+    kit's `worker/live.js` does it: the build marks each part that changes (`<!-- nyf-live:<key> -->`) and the Worker
+    fills it from the data (kit README › Pages filled as they're served). From the 2026 election results, which wrote in
+    how fresh their results were.
   - Either way: faster checks for a set time, `api/status`, and values entered by hand before their official record.
 - **Failures open an issue.** A scheduled rebuild or data check that fails opens a GitHub issue, once while it's open,
   so nobody has to be watching (the template's weekly check, `.github/workflows/template.yml`, does it the same way):

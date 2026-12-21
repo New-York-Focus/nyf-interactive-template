@@ -10,7 +10,7 @@
 // them). Not on the pages themselves: never edit what's between the nyf-head, nyf-header and nyf-footer comments.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { htmlFiles, isEmbed } from "./pages.mjs";
+import { htmlFiles, isEmbed, siteDir } from "./pages.mjs";
 
 export const BRAND = "https://nysfocus.com/brand";
 export const CACHE = ".brand";
@@ -105,7 +105,7 @@ export const BRAND_LINK = /(\b(?:href|src)\s*=\s*["'])((?:\.{1,2}\/)*|https:\/\/
 export const pointBrandLinks = (html, p) => html.replace(BRAND_LINK, (_, a, __, ext, q) => `${a}${brandUrl(p.brand, `brand.${ext}`)}${q}`);
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {   // run as a command, not imported
-  const dir = process.argv[2] || "site";
+  const dir = process.argv[2] || siteDir();
   try {
     const p = pins();
     await fetchBrand(p);

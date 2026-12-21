@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/brand.mjs site && node scripts/build-sitemap.mjs site",
-    "check": "node scripts/check.mjs site",
+    "build": "node scripts/brand.mjs && node scripts/build-sitemap.mjs",
+    "check": "node scripts/check.mjs",
     "test": "npm run build && npm run check && node --test scripts/style.test.mjs",
-    "check:launch": "npm run build && node scripts/check.mjs site --launch",
+    "check:launch": "npm run build && node scripts/check.mjs --launch",
     "template:sync": "node scripts/template.mjs sync",
     "template:check": "node scripts/template.mjs check",
     "card:setup": "node scripts/card.mjs site/share.png"

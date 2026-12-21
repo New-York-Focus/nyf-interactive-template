@@ -6,6 +6,10 @@
 // - flush(kv, token, opts): from the Cron Trigger, every minute: starts the wanted rebuild once the change has settled
 //   (a minute: the api the rebuild reads may cache for that long) and the last attempt is at least `everyMs` old, the
 //   same as the workflow's "Run workflow" button. Changes in between wait and go together in the next.
+// - flushHook(kv, hookUrl, opts): the same, for a project whose pages are built at deploy (track 1 of "Building
+//   interactive pages at deploy"): it calls the Worker's Workers Builds deploy hook instead of GitHub, so nothing is
+//   committed. `hookUrl` is the Worker secret DEPLOY_HOOK_URL (Kyle creates the hook and sets it): the URL is the
+//   credential, so it is never logged, saved or shown.
 // - report(state): what api/status shows.
 //
 // `token` is the Worker secret GITHUB_TOKEN (Kyle sets it): a fine-grained token that can only run this repo's Actions.
@@ -28,25 +32,38 @@ export async function want(kv, reason, { now = Date.now(), key = KEY } = {}) {
   await kv.put(key, JSON.stringify(s));
 }
 
-// opts: repo ("New-York-Focus/nyf-<slug>", required), workflow, ref ("main"), key, everyMs (a number, or a function of
-// now: kits/live-data/worker/schedule.js), settleMs, now, fetcher.
-export async function flush(kv, token, opts = {}) {
-  const { repo, workflow = 'rebuild.yml', ref = 'main', key = KEY, settleMs = SETTLE_MS, now = Date.now(), fetcher = fetch } = opts;
+// The shared rules: settle, spacing, no credential, one attempt, its outcome kept. `send(fetcher)` makes the one request
+// and returns its HTTP status and, on success, what to keep (a build id), never a body or a URL.
+async function run(kv, credential, opts, send, missing) {
+  const { key = KEY, settleMs = SETTLE_MS, now = Date.now(), fetcher = fetch } = opts;
   const everyMs = typeof opts.everyMs === 'function' ? opts.everyMs(now) : (opts.everyMs ?? EVERY_MS);
   if (!kv) return { skipped: 'no KV' };
-  if (!repo) throw new Error('rebuild: repo is required ("New-York-Focus/nyf-<slug>")');
   const s = (await kv.get(key, { type: 'json' })) || {};
   if (!s.wanted?.length) return { idle: true };
   if (now - s.wantedAt < settleMs) return { waiting: 'settling' };
   if (s.startedAt && now - s.startedAt < everyMs) return { waiting: `within ${everyMs / 60000} minutes of the last` };
-  if (!token) {
-    s.last = { at: now, reasons: s.wanted, status: 'no token' };
+  if (!credential) {
+    s.last = { at: now, reasons: s.wanted, status: missing };
     s.wanted = []; s.wantedAt = null;
     await kv.put(key, JSON.stringify(s));
-    return { skipped: 'no token' };
+    return { skipped: missing };
   }
-  let status;
-  try {
+  let status, ok = false, build = null;
+  try { ({ status, ok, build = null } = await send(fetcher)); }
+  catch (e) { status = e.name === 'TimeoutError' ? 'timeout' : 'network'; }
+  s.last = { at: now, reasons: s.wanted, status, ...(build ? { build } : {}) };
+  s.startedAt = now;                           // a failure is tried again `everyMs` later, not every minute
+  if (ok) { s.wanted = []; s.wantedAt = null; }
+  await kv.put(key, JSON.stringify(s));
+  return { started: ok, status, ...(build ? { build } : {}) };
+}
+
+// opts: repo ("New-York-Focus/nyf-<slug>", required), workflow, ref ("main"), key, everyMs (a number, or a function of
+// now: kits/live-data/worker/schedule.js), settleMs, now, fetcher.
+export async function flush(kv, token, opts = {}) {
+  const { repo, workflow = 'rebuild.yml', ref = 'main' } = opts;
+  if (kv && !repo) throw new Error('rebuild: repo is required ("New-York-Focus/nyf-<slug>")');
+  return run(kv, token, opts, async (fetcher) => {
     const res = await fetcher(dispatchUrl(repo, workflow), {
       method: 'POST',
       headers: {
@@ -56,17 +73,25 @@ export async function flush(kv, token, opts = {}) {
       body: JSON.stringify({ ref }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    status = res.status;
-  } catch (e) { status = e.name === 'TimeoutError' ? 'timeout' : 'network'; }
-  const ok = status === 204;
-  s.last = { at: now, reasons: s.wanted, status };
-  s.startedAt = now;                           // a failure is tried again `everyMs` later, not every minute
-  if (ok) { s.wanted = []; s.wantedAt = null; }
-  await kv.put(key, JSON.stringify(s));
-  return { started: ok, status };
+    return { status: res.status, ok: res.status === 204 };
+  }, 'no token');
+}
+
+// The deploy hook answers 200 with { result: { build_uuid } }; the build id is kept for api/status (Workers Builds'
+// history finds it), nothing else from the answer. opts as flush's, without repo, workflow and ref (the hook names
+// its branch).
+export async function flushHook(kv, hookUrl, opts = {}) {
+  if (hookUrl && !/^https:\/\/api\.cloudflare\.com\/client\/v4\/workers\/builds\/deploy_hooks\/[\w-]+$/.test(hookUrl))
+    throw new Error('rebuild: DEPLOY_HOOK_URL is not a Workers Builds deploy hook');   // the URL itself is never printed
+  return run(kv, hookUrl, opts, async (fetcher) => {
+    const res = await fetcher(hookUrl, { method: 'POST', headers: { 'user-agent': 'nyf-rebuild' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    let build = null;
+    if (res.ok) { try { build = (await res.json())?.result?.build_uuid || null; } catch { /* the status is enough */ } }
+    return { status: res.status, ok: res.ok, build };
+  }, 'no hook');
 }
 
 export const report = (s) => (s ? {
   wanted: s.wanted || [], lastTried: s.startedAt ? new Date(s.startedAt).toISOString() : null,
-  last: s.last ? { at: new Date(s.last.at).toISOString(), reasons: s.last.reasons, status: s.last.status } : null,
+  last: s.last ? { at: new Date(s.last.at).toISOString(), reasons: s.last.reasons, status: s.last.status, ...(s.last.build ? { build: s.last.build } : {}) } : null,
 } : null);

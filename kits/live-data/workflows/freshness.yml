@@ -1,0 +1,33 @@
+# Live-data kit (kits/live-data/README.md), for pages built at deploy (track 1): copy to .github/workflows/freshness.yml.
+# Every 15 minutes, checks that the live pages don't trail the data by more than the project's alarm margin
+# (source/freshness.mjs; interactive.json › freshness.alarmMinutes), and opens an issue when they do, or when it can't
+# check. GitHub may start a scheduled run a few minutes late. "Run workflow" in the Actions tab checks on demand.
+# Turn it off (Actions › Freshness › Disable workflow) once the project's live season is over.
+name: Freshness
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node source/freshness.mjs
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Live pages behind the data"
+          [ -n "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ] ||
+            gh issue create --title "$title" --body "The pages trail the data by more than the alarm margin, or the check couldn't run. Workers Builds › the Worker › Deployments shows the last build. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

@@ -1,9 +1,10 @@
-// Writes site/sitemap.xml: every page (each index.html under site/, except 404.html) by its nysfocus.com address.
+// Writes sitemap.xml in the site folder (site/, or wrangler.jsonc's assets.directory): every page (each index.html,
+// except 404.html and embeds) by its nysfocus.com address.
 // Run by `npm run build`, so the sitemap can never drift from the pages.
 import { writeFileSync } from "node:fs";
-import { pages, pageUrl, config } from "./pages.mjs";
+import { pages, pageUrl, config, siteDir } from "./pages.mjs";
 
-const dir = process.argv[2] || "site";
+const dir = process.argv[2] || siteDir();
 const { slug } = config(process.argv[3]);
 const urls = pages(dir).map((p) => `  <url><loc>${pageUrl(slug, p)}</loc></url>`);
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n'

@@ -1,8 +1,9 @@
 // The editor checklist as a test. Fails (exit 1) on anything that would break under nysfocus.com/interactives/<slug>/
 // or that the newsroom's rules forbid. Usage: node scripts/check.mjs [site dir] [interactive.json]
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { htmlFiles, pages, embeds, isEmbed, pageUrl, config } from "./pages.mjs";
+import { htmlFiles, pages, embeds, isEmbed, pageUrl, config, jsonc, siteDir } from "./pages.mjs";
 import { pins, blocks, newest, brandUrl, BRAND_LINK } from "./brand.mjs";
 import { TITLE, DESCRIPTION, IMAGE, width, decode, imageSize } from "./seo.mjs";
 import { SETUP_MARK } from "./card.mjs";
@@ -10,21 +11,10 @@ import { SETUP_MARK } from "./card.mjs";
 // The template's placeholder site/share.png: a launched project must replace it with its own.
 const PLACEHOLDER_IMAGE = "6470030c5107f7f3ab059678f10b1a4fd8580d4a0f1742449b2ef1a89925949a";
 
-// JSON with comments and trailing commas (wrangler.jsonc).
-function jsonc(text) {
-  let out = "", inStr = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inStr) { out += c; if (c === "\\") out += text[++i]; else if (c === '"') inStr = false; }
-    else if (c === '"') { inStr = true; out += c; }
-    else if (c === "/" && text[i + 1] === "/") { while (i < text.length && text[i] !== "\n") i++; out += "\n"; }
-    else if (c === "/" && text[i + 1] === "*") { i = text.indexOf("*/", i + 2) + 1; }
-    else out += c;
-  }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
-}
-
-const dir = process.argv[2] || "site";
+// Usage: node scripts/check.mjs [site dir] [interactive.json] [--launch] [--rebuild]; the folder defaults to
+// wrangler.jsonc's assets.directory (pages.mjs › siteDir).
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const dir = args[0] || siteDir();
 // --launch (npm run check:launch): the check before a project's router entry goes live, which also fails on setup cards.
 const LAUNCH = process.argv.includes("--launch");
 // --rebuild, or NYF_REBUILD=1 (a scheduled rebuild from live data, README › Server routes): what new data can trip (a
@@ -32,7 +22,7 @@ const LAUNCH = process.argv.includes("--launch");
 // long name can't stop live updates. A PR's check, which never sets it, still fails on them, and the fix goes in a PR.
 const REBUILD = process.argv.includes("--rebuild") || process.env.NYF_REBUILD === "1";
 const setupCards = [], dataWarnings = [];
-const cfg = config(process.argv.slice(3).find((a) => !a.startsWith("--")));
+const cfg = config(args[1]);
 const problems = [];
 const fail = (file, msg) => problems.push(`${file}: ${msg}`);
 const dataFail = (file, msg) => (REBUILD ? dataWarnings : problems).push(`${file}: ${msg}`);
@@ -196,7 +186,16 @@ if (cfg.worker) {
   if (!w) fail("wrangler.jsonc", "missing (the Worker's settings)");
   else {
     if (w.name !== cfg.worker) fail("wrangler.jsonc", `name must be "${cfg.worker}", the worker in interactive.json`);
-    if (!/^\.?\/?site\/?$/.test(w.assets?.directory || "")) fail("wrangler.jsonc", `assets.directory must be "site"`);
+    // "site", or "dist" for pages built at deploy: built there by the build, never committed (only "site" holds sources).
+    const assets = (w.assets?.directory || "").replace(/^\.\//, "").replace(/\/$/, "");
+    if (!["site", "dist"].includes(assets)) fail("wrangler.jsonc", `assets.directory must be "site" (or "dist", for pages built at deploy)`);
+    if (assets === "dist") {
+      const ignore = existsSync(".gitignore") ? readFileSync(".gitignore", "utf8") : "";
+      if (!/^\/?dist\/?\s*$/m.test(ignore)) fail(".gitignore", "must list dist/: pages built at deploy are never committed");
+      let tracked = "";
+      try { tracked = execFileSync("git", ["ls-files", "--", "dist"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* no git here: .gitignore above is the check */ }
+      if (tracked) fail("dist", `${tracked.split("\n").length} file(s) under dist/ are committed: remove them from git (git rm -r --cached dist), the build makes them`);
+    }
     if (w.assets?.not_found_handling !== "404-page") fail("wrangler.jsonc", `assets.not_found_handling must be "404-page" (404.html for unknown paths)`);
     if ((w.assets?.html_handling || "auto-trailing-slash") !== "auto-trailing-slash") fail("wrangler.jsonc", `assets.html_handling must be "auto-trailing-slash": every page is a folder`);
     if (w.workers_dev === false || w.preview_urls === false) fail("wrangler.jsonc", "keep workers_dev and preview_urls on: the <slug>-test address serves a Preview");

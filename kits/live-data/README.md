@@ -7,7 +7,7 @@ project needs into it, then delete `kits/` from the project. Nothing here is syn
 | Part | Copy to | What it does |
 |---|---|---|
 | `workflows/rebuild.yml` | `.github/workflows/rebuild.yml` | Rebuilds the pages from the live data twice a day, on demand, and when the Worker asks; commits only generated files to `main`; opens an issue if it fails. |
-| `worker/rebuild.js` | `worker/rebuild.js` | The Worker starts that rebuild when the data changes: a minute after the change, at most every 15 minutes, changes in between going together. |
+| `worker/rebuild.js` | `worker/rebuild.js` | The Worker starts that rebuild when the data changes: a minute after the change, at most every 15 minutes and 24 times in any 24 hours, changes in between going together. |
 | `worker/schedule.js` | `worker/schedule.js` | Faster checks for a set time (a decision night), ending on their own with no deploy. |
 | `source/manual.mjs` | `source/manual.mjs` | Values entered by hand before their official record, each with its source; the record always wins. |
 | `worker/snapshots.js` | `worker/snapshots.js` | Pages built at deploy: the Worker saves each build's data to R2, the build's fallback and the record. |
@@ -65,6 +65,11 @@ const r = await flushHook(env.DATA, env.DEPLOY_HOOK_URL, { everyMs: (now) => eve
 if (r.started) await saveSnapshot(env.FILES, SLUG, await snapshotBody(env));   // the same JSON api/snapshot serves
 ```
 
+- **The daily cap:** at most 24 builds started in any 24 hours (`maxPerDay`, in `flush` and `flushHook` alike), so a
+  bug or a source that flaps can't run through the account's 6,000 build minutes a month, shared by every Worker. Past
+  it, changes wait and go together once the oldest start is 24 hours old; `api/status` shows `last24h`, and the
+  freshness watch opens its issue if the pages trail the data meanwhile. For a busy night, raise it in the Cron
+  Trigger's call (`maxPerDay: 48`), with the night's builds in mind.
 - **The freshness watch:** `workflows/freshness.yml` every 15 minutes, with the alarm margin in `interactive.json`,
   `"freshness": { "alarmMinutes": 30 }` (60 when left out). It needs `dataAt` in `api/status`: when the data last
   changed. No `GITHUB_TOKEN`, and no Rebuild workflow.
@@ -115,7 +120,7 @@ workflow that watches it, can tell the data is current without reading logs:
 {
   "sources": { "openleg": { "checkedAt": "…", "deliveredAt": "…", "error": null }, "press": { "deliveredAt": "…", "held": [] } },
   "dataAt": "…",
-  "rebuild": { "token": true, "wanted": [], "lastTried": "…", "last": { "at": "…", "reasons": ["…"], "status": 204 } },
+  "rebuild": { "token": true, "wanted": [], "lastTried": "…", "last24h": { "started": 3, "max": 24 }, "last": { "at": "…", "reasons": ["…"], "status": 204 } },
   "window": null
 }
 ```

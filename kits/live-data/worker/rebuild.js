@@ -18,6 +18,14 @@
 // A reason is short and holds no reader data: "openleg: A7603, S9408", "press: 12 decisions".
 export const EVERY_MS = 15 * 60 * 1000;
 export const SETTLE_MS = 60 * 1000;
+// At most this many builds started in any 24 hours (`maxPerDay`): a bug, a source that flaps or a busy news day can't run
+// through the account's Workers Builds minutes (6,000 a month, shared by every Worker), whatever `everyMs` allows (96 a
+// day at 15 minutes). 24 at about 3 minutes a build (an estimate: Veto Watch's rebuild ran 67 seconds, and Workers
+// Builds adds its install and deploy) is about 70 minutes a day, a third of the account's daily share (200).
+// Changes past the cap wait and go together once the oldest start is 24 hours old; the freshness watch says so if the
+// pages trail the data meanwhile. A project raises it for a busy night with `maxPerDay`.
+export const MAX_PER_DAY = 24;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15000;
 const KEY = 'rebuild';
 
@@ -35,13 +43,15 @@ export async function want(kv, reason, { now = Date.now(), key = KEY } = {}) {
 // The shared rules: settle, spacing, no credential, one attempt, its outcome kept. `send(fetcher)` makes the one request
 // and returns its HTTP status and, on success, what to keep (a build id), never a body or a URL.
 async function run(kv, credential, opts, send, missing) {
-  const { key = KEY, settleMs = SETTLE_MS, now = Date.now(), fetcher = fetch } = opts;
+  const { key = KEY, settleMs = SETTLE_MS, maxPerDay = MAX_PER_DAY, now = Date.now(), fetcher = fetch } = opts;
   const everyMs = typeof opts.everyMs === 'function' ? opts.everyMs(now) : (opts.everyMs ?? EVERY_MS);
   if (!kv) return { skipped: 'no KV' };
   const s = (await kv.get(key, { type: 'json' })) || {};
   if (!s.wanted?.length) return { idle: true };
   if (now - s.wantedAt < settleMs) return { waiting: 'settling' };
   if (s.startedAt && now - s.startedAt < everyMs) return { waiting: `within ${everyMs / 60000} minutes of the last` };
+  s.starts = (s.starts || []).filter((t) => now - t < DAY_MS);
+  if (s.starts.length >= maxPerDay) return { waiting: `${maxPerDay} builds in 24 hours` };
   if (!credential) {
     s.last = { at: now, reasons: s.wanted, status: missing };
     s.wanted = []; s.wantedAt = null;
@@ -53,13 +63,13 @@ async function run(kv, credential, opts, send, missing) {
   catch (e) { status = e.name === 'TimeoutError' ? 'timeout' : 'network'; }
   s.last = { at: now, reasons: s.wanted, status, ...(build ? { build } : {}) };
   s.startedAt = now;                           // a failure is tried again `everyMs` later, not every minute
-  if (ok) { s.wanted = []; s.wantedAt = null; }
+  if (ok) { s.wanted = []; s.wantedAt = null; s.starts.push(now); }   // only a started build counts toward the cap
   await kv.put(key, JSON.stringify(s));
   return { started: ok, status, ...(build ? { build } : {}) };
 }
 
 // opts: repo ("New-York-Focus/nyf-<slug>", required), workflow, ref ("main"), key, everyMs (a number, or a function of
-// now: kits/live-data/worker/schedule.js), settleMs, now, fetcher.
+// now: kits/live-data/worker/schedule.js), settleMs, maxPerDay, now, fetcher.
 export async function flush(kv, token, opts = {}) {
   const { repo, workflow = 'rebuild.yml', ref = 'main' } = opts;
   if (kv && !repo) throw new Error('rebuild: repo is required ("New-York-Focus/nyf-<slug>")');
@@ -91,7 +101,8 @@ export async function flushHook(kv, hookUrl, opts = {}) {
   }, 'no hook');
 }
 
-export const report = (s) => (s ? {
+export const report = (s, { now = Date.now(), maxPerDay = MAX_PER_DAY } = {}) => (s ? {
   wanted: s.wanted || [], lastTried: s.startedAt ? new Date(s.startedAt).toISOString() : null,
+  last24h: { started: (s.starts || []).filter((t) => now - t < DAY_MS).length, max: maxPerDay },
   last: s.last ? { at: new Date(s.last.at).toISOString(), reasons: s.last.reasons, status: s.last.status, ...(s.last.build ? { build: s.last.build } : {}) } : null,
 } : null);

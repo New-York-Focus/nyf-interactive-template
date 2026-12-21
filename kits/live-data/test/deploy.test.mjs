@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { want, flushHook, report, SETTLE_MS, EVERY_MS } from '../worker/rebuild.js';
+import { want, flushHook, report, SETTLE_MS, EVERY_MS, MAX_PER_DAY } from '../worker/rebuild.js';
 import { saveSnapshot, datedKey } from '../worker/snapshots.js';
 import { loadSnapshot } from '../source/snapshot.mjs';
 import { stamp, builtAt, stampDir } from '../source/stamp.mjs';
@@ -106,4 +106,37 @@ test('freshness: late only past the alarm margin; a page with no stamp is late; 
   assert.equal(behind({ builtAt: t + 5 * min, dataAt: t }).minutes, 0);            // built after the data: not behind
   assert.equal(behind({ builtAt: null, dataAt: t }).late, true);
   assert.equal(behind({ builtAt: t, dataAt: null }).late, false);
+});
+
+test('the daily cap: at most maxPerDay builds in any 24 hours; changes past it wait and go together', async () => {
+  const k = kv(), calls = [];
+  const fetcher = async () => { calls.push(1); return new Response(JSON.stringify({ result: { build_uuid: `b-${calls.length}` } }), { status: 200 }); };
+  const DAY = 24 * 60 * 60 * 1000;
+  let t = 0;
+  for (let i = 0; i < 3; i++) {
+    await want(k, `change ${i}`, { now: t });
+    assert.equal((await flushHook(k, HOOK, { now: t + SETTLE_MS, fetcher, maxPerDay: 3 })).started, true);
+    t += EVERY_MS;
+  }
+  await want(k, 'change 3', { now: t });
+  await want(k, 'change 4', { now: t + 1000 });
+  assert.deepEqual(await flushHook(k, HOOK, { now: t + SETTLE_MS, fetcher, maxPerDay: 3 }), { waiting: '3 builds in 24 hours' });
+  assert.equal(calls.length, 3);
+  assert.deepEqual(report(JSON.parse(k.store.get('rebuild')), { now: t + SETTLE_MS, maxPerDay: 3 }).last24h, { started: 3, max: 3 });
+  // The first start turns 24 hours old: the two changes go together in one build.
+  const r = await flushHook(k, HOOK, { now: SETTLE_MS + DAY, fetcher, maxPerDay: 3 });
+  assert.equal(r.started, true);
+  assert.deepEqual(JSON.parse(k.store.get('rebuild')).last.reasons, ['change 3', 'change 4']);
+  assert.equal(MAX_PER_DAY, 24);
+});
+
+test('the daily cap counts only builds that started, not refusals', async () => {
+  const k = kv();
+  let t = 0;
+  for (let i = 0; i < 3; i++) {
+    await want(k, `change ${i}`, { now: t });
+    assert.equal((await flushHook(k, HOOK, { now: t + SETTLE_MS, fetcher: answer(503), maxPerDay: 2 })).started, false);
+    t += EVERY_MS;
+  }
+  assert.equal((await flushHook(k, HOOK, { now: t + SETTLE_MS, fetcher: answer(200, { result: { build_uuid: 'b' } }), maxPerDay: 2 })).started, true);
 });

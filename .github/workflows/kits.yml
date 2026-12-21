@@ -1,0 +1,25 @@
+# The template's own: tests the optional kits (kits/), which projects copy from. Not in template.json, so never synced;
+# a project made from the template that keeps this file skips it (the repository check below).
+name: Kits
+
+on:
+  pull_request:
+    paths: ["kits/**", ".github/workflows/kits.yml"]
+  push:
+    branches: [main]
+    paths: ["kits/**", ".github/workflows/kits.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  kits:
+    if: github.repository == 'New-York-Focus/nyf-interactive-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --test kits/*/test/*.test.mjs

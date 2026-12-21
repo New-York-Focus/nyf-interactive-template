@@ -196,6 +196,9 @@ change is logged in the repo:
   scheduled jobs open an issue when they fail; every source is tested end to end before launch; each project lists its
   Sources and their limits for automated reading on day one; the style guide's rules are code (`scripts/style.mjs`); a
   count of what's left says first what's done; Decisions lines say the current call alone. Kyle
+- 2026-12-20 · Live-data projects start from the live-data kit (`kits/live-data/`, from Veto Watch): rebuilds started by
+  the Worker when the data changes, faster checks that end on their own, `api/status`, and hand entries whose official
+  record always wins. Optional, copied into a project, never synced. Kyle
 
 <!-- nyf-template-sync: everything above this line comes from nyf-interactive-template (npm run template:sync replaces it); everything below is this project's own. -->
 ## This project

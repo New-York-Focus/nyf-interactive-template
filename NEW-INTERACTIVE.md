@@ -45,7 +45,8 @@ If I already gave any of these in my message, don't ask again.
 4. **Propose a short plan,** and wait for my OK. Cover:
    - the pages and their addresses;
    - what each page shows;
-   - how the pages are generated from the data;
+   - how the pages are generated from the data, and, if the data changes while the project is live, how fast, which
+     decides how it reaches the pages (`README.md` › Server routes › Live data);
    - any server routes it needs (an address lookup that calls an outside service, an ingest that receives data, a
      scheduled job), or none;
    - its search titles and descriptions;

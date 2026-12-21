@@ -304,6 +304,12 @@ Workers & Pages › Create › Worker › **Import a repository** (Workers Build
 | Deploy command | `npx wrangler deploy` |
 | Preview builds | on (Settings › Build › Branch control): every branch gets a Preview at `<branch>-<worker>.new-york-focus.workers.dev` (noindex) |
 
+A project whose pages are built at deploy (Server routes › Live data) has three more settings, which Kyle sets:
+- **Build command:** `rm -rf dist && cp -r site dist && node source/render.mjs && npm test` (its own render step).
+- **Build variable** `NYF_REBUILD=1`, on the build for `main` only.
+- **A deploy hook** (Settings › Builds › Deploy Hooks, branch `main`), its URL saved as the Worker secret
+  `DEPLOY_HOOK_URL`: the URL is the credential, so it goes nowhere else.
+
 The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy applies.
 - **Two kinds of key.** Workers Builds makes its own API token to deploy the Worker: that's Cloudflare's, and nobody
   handles it. A project's own secrets (a write route's token) are set by Kyle under Settings › Variables and Secrets,
@@ -340,9 +346,19 @@ The rest of the Worker's settings live in `wrangler.jsonc`, which every deploy a
     have stopped every rebuild over four memos printed differently.)
 
   A PR's checks never set it, so whoever opens the next PR sees the problem and fixes it there.
-- **Live data:** a project whose pages are built from data that changes while it's live starts from
-  `kits/live-data/` (its README): the rebuild workflow, the Worker starting a rebuild when the data changes, faster
-  checks for a set time, `api/status`, and values entered by hand before their official record. Copy what it needs.
+- **Live data:** a project whose data changes while it's live starts from `kits/live-data/` (its README), and picks by
+  how fast the data changes (Decisions, 2026-12-21):
+  - **A few times a day** (a governor's decisions, a weekly count): pages built at deploy. `wrangler.jsonc` serves
+    `dist/`, which `.gitignore` lists and the build makes (`npm test` checks both); hand-written files stay in `site/`.
+    The Worker starts a build through a deploy hook when the data changes, saves the data each build reads to R2, and a
+    freshness watch opens an issue when the pages trail the data past the project's alarm margin. Nothing data-driven is
+    committed, so data updates never conflict with a PR. The kit's README has the setup.
+  - **Every few minutes** (an election night): pages are built once, by PR, at their final size with no data; the page
+    reads the data from the Worker (`api/…`, cached a few seconds at the edge), and the Worker writes it into the HTML
+    as it serves each page (`run_worker_first`), any failure serving the page as built. Nothing is rebuilt for data. The
+    2026 election results work this way, writing in how fresh their results are; writing the results themselves in is
+    the next step for the kit.
+  - Either way: faster checks for a set time, `api/status`, and values entered by hand before their official record.
 - **Failures open an issue.** A scheduled rebuild or data check that fails opens a GitHub issue, once while it's open,
   so nobody has to be watching (the template's weekly check, `.github/workflows/template.yml`, does it the same way):
   ```yaml
